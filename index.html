@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="陆零伍动效工坊视觉参考库：风格、视觉积木、导演偏好与 AI 口播提示词。">
+  <meta name="description" content="陆零伍动效工坊视觉参考库：风格、视觉积木与 AI 动效提示词。">
   <title>陆零伍动效工坊 · 视觉参考库</title>
   <link rel="stylesheet" href="app/styles.css">
 </head>
@@ -19,7 +19,6 @@
       <nav class="main-nav" aria-label="主导航">
         <button class="nav-btn is-active" data-tab="styles">风格库 <span id="navStyleCount">8</span></button>
         <button class="nav-btn" data-tab="assets">视觉积木 <span id="navAssetCount">46</span></button>
-        <button class="nav-btn" data-tab="preferences">导演偏好 <span id="navPrefCount">14</span></button>
         <button class="nav-btn nav-accent" data-tab="prompts">提示词工坊</button>
       </nav>
       <div class="top-actions">
@@ -34,7 +33,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-dot"></span> 把频道审美，变成 AI 看得懂的施工图</div>
         <h1>不是给 AI 一堆形容词，<br>而是给它一套<br><em>可执行的视觉规范。</em></h1>
-        <p class="hero-lead">公开版收录陆零伍动效工坊的自有风格、视觉积木和导演偏好。挑风格、点收藏、一键复制结构化提示词，让 AI 做口播视频时不再“凭空发挥”。</p>
+        <p class="hero-lead">公开版收录陆零伍动效工坊的自有风格与视觉积木。挑风格、点收藏、一键复制结构化提示词，让 AI 做口播视频时不再“凭空发挥”。</p>
         <div class="hero-actions">
           <button class="btn btn-primary btn-lg" data-tab="styles">先逛风格库 <span>→</span></button>
           <button class="btn btn-outline btn-lg" data-tab="prompts">直接生成新手提示词</button>
@@ -50,14 +49,14 @@
           <div class="screen-copy"><small>STYLE DNA</small><b>风格不是滤镜，<br>是决策规则。</b><span>色板 · 字体 · 质感 · 动效 · 避坑</span></div>
         </div>
         <div class="board-tokens"><span style="--c:#D89B3C"></span><span style="--c:#D4523A"></span><span style="--c:#15110C"></span><span style="--c:#F0EAE0"></span><i>→ AI Prompt</i></div>
-        <div class="board-foot"><span>8 STYLES</span><span>46 KIT ASSETS</span><span>14 PREFERENCES</span></div>
+        <div class="board-foot"><span>8 STYLES</span><span>46 KIT ASSETS</span><span>30 TSX REFERENCES</span></div>
       </div>
     </section>
 
     <section class="metrics" aria-label="素材统计">
       <div class="metric"><b id="metricStyles">8</b><span>套自有风格</span><small>色彩、字体、质感与动效 DNA</small></div>
       <div class="metric"><b id="metricAssets">46</b><span>件视觉积木</span><small>30 个 TSX 参考 · 16 个 SVG 参考</small></div>
-      <div class="metric"><b id="metricPrefs">14</b><span>条导演偏好</span><small>把“我觉得对”变成长期规则</small></div>
+      <div class="metric"><b id="metricTsx">30</b><span>个 TSX 动效参考</span><small>另有 16 个 SVG 视觉积木</small></div>
       <div class="metric"><b>2</b><span>种提示词入口</span><small>组合收藏 / 一张图 + 一句话</small></div>
     </section>
 
@@ -83,18 +82,9 @@
         <div class="empty" id="assetEmpty" hidden>没有找到匹配的视觉积木。</div>
       </section>
 
-      <section class="panel" id="panel-preferences" data-panel="preferences">
-        <div class="panel-head">
-          <div><span class="section-kicker">03 / DIRECTOR PREFERENCES</span><h2>让 AI 记住你的长期审美习惯</h2><p>这些不是某一期视频的临时要求，而是可以反复复用的导演规则。</p></div>
-          <div class="panel-tools"><label class="search"><span>⌕</span><input id="prefSearch" type="search" placeholder="搜索偏好、分类、规则…" autocomplete="off"></label><button class="btn btn-outline btn-sm" id="prefFavToggle">♡ 只看收藏</button></div>
-        </div>
-        <div class="card-grid pref-grid" id="prefGrid"></div>
-        <div class="empty" id="prefEmpty" hidden>没有找到匹配的导演偏好。</div>
-      </section>
-
       <section class="panel" id="panel-prompts" data-panel="prompts">
         <div class="panel-head">
-          <div><span class="section-kicker">04 / PROMPT WORKSHOP</span><h2>把“我想要的感觉”编译成 AI 施工指令</h2><p>先用文字描述参考图，等图片阶段接入后，再把参考图直接交给 AI。</p></div>
+          <div><span class="section-kicker">03 / PROMPT WORKSHOP</span><h2>把“我想要的感觉”编译成 AI 施工指令</h2><p>先用文字描述参考图，等图片阶段接入后，再把参考图直接交给 AI。</p></div>
         </div>
         <div class="prompt-layout">
           <div class="prompt-form">
@@ -111,7 +101,7 @@
             </div>
             <div class="field"><label for="promptStyle">首选风格</label><select id="promptStyle"></select></div>
             <div class="prompt-actions"><button class="btn btn-primary" id="generatePromptBtn">生成提示词</button><button class="btn btn-dark" id="copyPromptBtn">复制当前提示词</button></div>
-            <p class="form-note">提示：先在上方收藏你喜欢的风格、积木和偏好，生成的提示词会自动把它们带上。</p>
+            <p class="form-note">提示：先在上方收藏你喜欢的风格和积木，生成的提示词会自动把它们带上。</p>
           </div>
           <div class="prompt-output">
             <div class="output-head"><span>PROMPT PREVIEW</span><button class="btn btn-ghost btn-xs" id="clearPromptBtn">清空</button></div>
@@ -119,7 +109,7 @@
           </div>
         </div>
         <div class="quick-prompts">
-          <div class="quick-card"><span>给 AI 的长期指令</span><h3>以后做口播，只从这套库里选风格</h3><p>复制一段长期有效的系统级偏好，让 AI 后续做字幕、封面、信息卡时都遵守频道审美。</p><button class="btn btn-outline btn-sm" id="copySystemPromptBtn">复制长期指令</button></div>
+          <div class="quick-card"><span>给 AI 的长期指令</span><h3>以后做口播，只从这套库里选风格</h3><p>复制一段长期有效的系统级指令，让 AI 后续做动效、字幕、封面、信息卡时都遵守频道审美。</p><button class="btn btn-outline btn-sm" id="copySystemPromptBtn">复制长期指令</button></div>
           <div class="quick-card quick-dark"><span>下一阶段预告</span><h3>一张图 → 自动拆风格 → 自动出片</h3><p>图片阶段会接入视觉解析、风格 JSON 导入、动效分镜编排与 Remotion 渲染。</p><button class="btn btn-light btn-sm" data-tab="styles">先收藏风格做准备</button></div>
         </div>
       </section>

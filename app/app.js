@@ -2,7 +2,7 @@
   'use strict';
   var LIB = window.MOTION_LIBRARY;
   if (!LIB) { console.error('Missing data/library.js'); return; }
-  var styles = LIB.styles || [], assets = LIB.assets || [], prefs = LIB.preferences || [];
+  var styles = LIB.styles || [], assets = LIB.assets || [];
   var meta = LIB.meta || {};
   var FAV_KEY = '605-motion-reference-favorites-v1';
   var CAT = { card: '卡片', title: '标题', sticker: '贴纸', icon: '图标', transition: '转场', bg: '背景', asset: '素材' };
@@ -12,7 +12,6 @@
     favs: loadFavs(),
     styleFamily: 'all', styleQuery: '', styleFavOnly: false,
     assetStyle: 'all', assetCategory: 'all', assetQuery: '', assetFavOnly: false,
-    prefQuery: '', prefFavOnly: false,
     lastPrompt: ''
   };
   var styleById = {}; styles.forEach(function (s) { styleById[s.id] = s; });
@@ -72,9 +71,6 @@
       '用途与外观：' + a.description,
       '使用要求：如果当前视频工程已有同类组件，优先复用；如果没有，请按以上描述与所属风格重建同类视觉积木，不要改变风格色板、材质与避坑红线。'
     ].join('\n');
-  }
-  function prefPrompt(p) {
-    return '[' + (p.scope === 'style' ? '风格专属：' + (p.stylePackName || p.stylePackId) : '全局习惯') + '][' + p.category + '] ' + p.title + '：' + p.rule;
   }
   function styleMini(s) {
     var c = s.colors || {}, su = s.surface || {}, t = s.typography || {};
@@ -167,44 +163,25 @@
     $('assetFavToggle').classList.toggle('is-on', state.assetFavOnly);
     $('assetFavToggle').textContent = state.assetFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
   }
-  function prefMatches(p) {
-    if (state.prefFavOnly && !isFav('pref', p.id)) return false;
-    var q = state.prefQuery.trim().toLowerCase(); if (!q) return true;
-    var hay = [p.title, p.rule, p.category, p.scope, p.stylePackName].join(' ').toLowerCase();
-    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
-  }
-  function renderPrefs() {
-    var list = prefs.filter(prefMatches);
-    $('prefGrid').innerHTML = list.map(function (p) {
-      return '<article class="pref-card"><div class="pref-top"><span class="pref-scope ' + (p.scope === 'style' ? 'style' : '') + '">' + (p.scope === 'style' ? '风格专属' : '全局习惯') + '</span><button class="fav-btn' + (isFav('pref', p.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="pref" data-id="' + esc(p.id) + '">' + (isFav('pref', p.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
-        '<h3>' + esc(p.title) + '</h3><p class="pref-rule">' + esc(p.rule) + '</p>' +
-        '<div class="pref-foot"><span class="pref-cat">' + esc(p.category) + (p.stylePackName ? ' · ' + esc(p.stylePackName) : '') + '</span><div class="pref-actions"><button class="btn btn-outline btn-xs" data-action="copy-pref" data-id="' + esc(p.id) + '">复制</button></div></div></article>';
-    }).join('');
-    $('prefEmpty').hidden = list.length > 0;
-    $('prefFavToggle').classList.toggle('is-on', state.prefFavOnly);
-    $('prefFavToggle').textContent = state.prefFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
-  }
   function getFavItems() {
-    var out = { styles: [], assets: [], prefs: [] };
+    var out = { styles: [], assets: [] };
     styles.forEach(function (s) { if (isFav('style', s.id)) out.styles.push(s); });
     assets.forEach(function (a) { if (isFav('asset', a.id)) out.assets.push(a); });
-    prefs.forEach(function (p) { if (isFav('pref', p.id)) out.prefs.push(p); });
     return out;
   }
   function buildBundlePrompt() {
     var fav = getFavItems();
     var idx = (meta.pagesBase || '') + '/INDEX.md';
     var lines = [];
-    if (!fav.styles.length && !fav.assets.length && !fav.prefs.length) {
-      lines.push('以后帮我制作口播视频、字幕、信息卡、封面或分镜时，请优先从《陆零伍动效工坊 · 视觉参考库》中选择风格、视觉积木与导演偏好。');
+    if (!fav.styles.length && !fav.assets.length) {
+      lines.push('以后帮我制作口播视频、字幕、信息卡、封面或分镜时，请优先从《陆零伍动效工坊 · 视觉参考库》中选择风格与视觉积木。');
       lines.push('在线给 AI 的总表：' + idx);
       lines.push('默认先从以下自有风格中选择最适合内容的一套：' + styles.map(function (s) { return s.name; }).join('、') + '。');
       lines.push('必须保持所选风格的色板、字体、材质、动效手感与避坑红线；不要混用互相冲突的风格。');
     } else {
-      lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的偏好。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用这些风格、视觉积木与导演规则：');
+      lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的风格与积木。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用这些风格和视觉积木：');
       if (fav.styles.length) { lines.push('\n【收藏风格】'); fav.styles.forEach(function (s, i) { lines.push('\n' + (i + 1) + '. ' + stylePrompt(s)); }); }
       if (fav.assets.length) { lines.push('\n【收藏视觉积木】'); fav.assets.forEach(function (a) { lines.push('- ' + a.name + '｜' + a.styleName + '｜' + catName(a.category) + '｜' + (a.tags || []).join('、') + '｜' + a.description); }); }
-      if (fav.prefs.length) { lines.push('\n【导演偏好】'); fav.prefs.forEach(function (p) { lines.push('- ' + prefPrompt(p)); }); }
       lines.push('\n完整在线总表：' + idx);
       lines.push('如果收藏内容没有覆盖某个新场景，请从在线总表的 8 套自有风格中补充选择，不要凭空发明冲突风格。');
     }
@@ -218,7 +195,7 @@
       '工作原则：',
       '1. 先根据内容主题、受众和情绪选择最匹配的一套风格，不要混搭冲突风格。',
       '2. 遵守该风格的色板、字体、材质、动效手感与避坑红线。',
-      '3. 优先复用我收藏的风格、积木和导演偏好；没有同类积木时，按风格规范重建，不要改变视觉 DNA。',
+      '3. 优先复用我收藏的风格和积木；没有同类积木时，按风格规范重建，不要改变视觉 DNA。',
       '4. 画面必须服务口播信息层级：开头抓注意、过程讲清楚、结尾有行动引导。',
       '5. 输出前检查：文字不溢出、不遮挡人脸、不超出安全区、字幕可读、节奏不拖沓。'
     ].join('\n');
@@ -233,7 +210,6 @@
     var fav = getFavItems(); var lines = [];
     if (fav.styles.length) lines.push('优先风格：' + fav.styles.map(function (s) { return s.name; }).join('、'));
     if (fav.assets.length) lines.push('优先积木：' + fav.assets.map(function (a) { return a.name; }).join('、'));
-    if (fav.prefs.length) lines.push('导演偏好：\n' + fav.prefs.map(function (p) { return '- ' + prefPrompt(p); }).join('\n'));
     return lines.join('\n');
   }
   function buildStyleExtractPrompt() {
@@ -278,7 +254,7 @@
       '目标受众与语气：' + audience,
       '输出目标：' + outputTarget,
       '首选视觉风格：\n' + stylePrompt(st),
-      favoriteBlock() ? '\n我的收藏偏好：\n' + favoriteBlock() : '',
+      favoriteBlock() ? '\n我的收藏素材：\n' + favoriteBlock() : '',
       '在线参考库总表：' + (meta.pagesBase || '') + '/INDEX.md',
       '',
       '请输出以下内容：',
@@ -312,7 +288,7 @@
       '',
       '【首选视觉风格】',
       stylePrompt(st),
-      favoriteBlock() ? '\n【我的收藏偏好】\n' + favoriteBlock() : '',
+      favoriteBlock() ? '\n【我的收藏素材】\n' + favoriteBlock() : '',
       '',
       '【工作步骤】',
       '1. 视觉解析：从参考图提炼风格 DNA；如果参考图与首选风格冲突，以参考图为主，并说明调整。',
@@ -380,22 +356,21 @@
   }
   function openFavorites() {
     var fav = getFavItems(); var body = $('detailBody');
-    var total = fav.styles.length + fav.assets.length + fav.prefs.length;
-    var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格、积木和导演偏好打包成结构化提示词。</p>';
+    var total = fav.styles.length + fav.assets.length;
+    var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格和视觉积木打包成结构化提示词。</p>';
     if (!total) html += '<div class="empty">还没有收藏。先去风格库点几个 ♡ 吧。</div>';
     if (fav.styles.length) html += '<h3>风格（' + fav.styles.length + '）</h3><ul class="avoid-list">' + fav.styles.map(function (s) { return '<li><b>' + esc(s.name) + '</b> — ' + esc(s.tagline) + '</li>'; }).join('') + '</ul>';
     if (fav.assets.length) html += '<h3>视觉积木（' + fav.assets.length + '）</h3><ul class="avoid-list">' + fav.assets.map(function (a) { return '<li><b>' + esc(a.name) + '</b> — ' + esc(a.styleName) + '</li>'; }).join('') + '</ul>';
-    if (fav.prefs.length) html += '<h3>导演偏好（' + fav.prefs.length + '）</h3><ul class="avoid-list">' + fav.prefs.map(function (p) { return '<li><b>' + esc(p.title) + '</b> — ' + esc(p.rule) + '</li>'; }).join('') + '</ul>';
     html += '<div class="dialog-actions"><button class="btn btn-primary" id="favDialogCopyBtn">复制收藏给 AI</button><button class="btn btn-outline" id="favDialogClearBtn">清空收藏</button></div></div>';
     body.innerHTML = html;
     $('detailDialog').showModal();
-    var copyBtn = $('favDialogCopyBtn'); if (copyBtn) copyBtn.onclick = function () { copyText(buildBundlePrompt(), '已复制收藏偏好给 AI'); };
+    var copyBtn = $('favDialogCopyBtn'); if (copyBtn) copyBtn.onclick = function () { copyText(buildBundlePrompt(), '已复制收藏素材给 AI'); };
     var clearBtn = $('favDialogClearBtn'); if (clearBtn) clearBtn.onclick = function () { state.favs.clear(); saveFavs(); renderAll(); $('detailDialog').close(); toast('已清空收藏'); };
   }
   function renderAll() {
-    var fav = getFavItems(); var total = fav.styles.length + fav.assets.length + fav.prefs.length;
+    var fav = getFavItems(); var total = fav.styles.length + fav.assets.length;
     $('favCount').textContent = total;
-    renderStyleFamilies(); renderStyles(); renderAssetStyleChips(); renderAssets(); renderPrefs(); renderPromptStyleSelect();
+    renderStyleFamilies(); renderStyles(); renderAssetStyleChips(); renderAssets(); renderPromptStyleSelect();
     if ($('promptPreview').textContent && $('promptPreview').textContent.indexOf('在左侧填写') === 0) { /* keep placeholder */ }
   }
   function switchTab(tab) {
@@ -413,7 +388,6 @@
       if (act === 'fav') { toggleFav(kind, id); if ($('detailDialog').open) openDetail(kind, id); return; }
       if (act === 'copy-style') { var s = styleById[id]; if (s) copyText(stylePrompt(s), '已复制「' + s.name + '」风格提示词'); return; }
       if (act === 'copy-asset') { var a = assetById[id]; if (a) copyText(assetPrompt(a), '已复制「' + a.name + '」积木提示词'); return; }
-      if (act === 'copy-pref') { var p = prefs.filter(function (x) { return x.id === id; })[0]; if (p) copyText(prefPrompt(p), '已复制导演偏好'); return; }
       if (act === 'open') { openDetail(kind, id); return; }
     }
     var openCard = ev.target.closest('[data-open-kind]');
@@ -430,20 +404,18 @@
   $('dialogClose').onclick = function () { $('detailDialog').close(); };
   $('styleSearch').oninput = function () { state.styleQuery = this.value; renderStyles(); };
   $('assetSearch').oninput = function () { state.assetQuery = this.value; renderAssets(); };
-  $('prefSearch').oninput = function () { state.prefQuery = this.value; renderPrefs(); };
   $('styleFavToggle').onclick = function () { state.styleFavOnly = !state.styleFavOnly; renderStyles(); };
   $('assetFavToggle').onclick = function () { state.assetFavOnly = !state.assetFavOnly; renderAssets(); };
-  $('prefFavToggle').onclick = function () { state.prefFavOnly = !state.prefFavOnly; renderPrefs(); };
   $('favOpenBtn').onclick = openFavorites;
-  $('copyBundleBtn').onclick = function () { copyText(buildBundlePrompt(), getFavItems().styles.length + getFavItems().assets.length + getFavItems().prefs.length ? '已复制收藏偏好给 AI' : '已复制参考库通用接入指令'); };
+  $('copyBundleBtn').onclick = function () { copyText(buildBundlePrompt(), getFavItems().styles.length + getFavItems().assets.length ? '已复制收藏素材给 AI' : '已复制参考库通用接入指令'); };
   $('copySystemPromptBtn').onclick = function () { copyText(buildSystemPrompt(), '已复制长期 AI 指令'); };
   $('generatePromptBtn').onclick = generatePrompt;
   $('copyPromptBtn').onclick = function () { if (!state.lastPrompt) generatePrompt(); copyText(state.lastPrompt || $('promptPreview').textContent, '已复制当前提示词'); };
   $('clearPromptBtn').onclick = function () { state.lastPrompt = ''; $('promptPreview').textContent = '在左侧填写内容，然后点击「生成提示词」。'; };
   $('promptMode').onchange = function () { if (state.lastPrompt) generatePrompt(); };
   $('footerYear').textContent = '© ' + new Date().getFullYear() + ' 陆零伍动效工坊';
-  $('navStyleCount').textContent = styles.length; $('navAssetCount').textContent = assets.length; $('navPrefCount').textContent = prefs.length;
-  $('metricStyles').textContent = styles.length; $('metricAssets').textContent = assets.length; $('metricPrefs').textContent = prefs.length;
+  $('navStyleCount').textContent = styles.length; $('navAssetCount').textContent = assets.length;
+  $('metricStyles').textContent = styles.length; $('metricAssets').textContent = assets.length; $('metricTsx').textContent = assets.filter(function (a) { return a.format === 'tsx'; }).length;
   renderAll();
   try { var initTab = new URLSearchParams(location.search).get('tab'); if (initTab && document.getElementById('panel-' + initTab)) { document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === initTab); }); document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === initTab); }); } } catch (e) {}
   try { if (new URLSearchParams(location.search).get('debug') === '1') { var dbg=[]; document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect(); if(r.right>window.innerWidth+1 && r.width>0) dbg.push({tag:el.tagName,cls:el.className&&String(el.className).slice(0,40),id:el.id||'',right:Math.round(r.right),w:Math.round(r.width)});}); document.body.setAttribute('data-debug',JSON.stringify({innerWidth:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:dbg.slice(0,30)})); } } catch(e) {}
