@@ -59,8 +59,7 @@
       '字体：标题 ' + t.display + '；正文 ' + t.body + '；数字 ' + t.mono,
       '表面：描边 ' + su.strokeWidth + 'px；圆角 ' + su.radius + 'px；阴影 ' + su.shadowStyle + '；底纹 ' + su.patternStyle,
       '动效手感：' + (m.feelNote || ''),
-      '避坑：' + avoid.join('；'),
-      '音效气质：' + ((s.dna && s.dna.sfxStyle) || '')
+      '避坑：' + avoid.join('；')
     ].filter(Boolean).join('\n');
   }
   function assetPrompt(a) {
@@ -254,7 +253,7 @@
       '  "typography": {"display":"...","body":"...","mono":"...","note":"..."},',
       '  "surface": {"strokeWidth":2,"radius":16,"grain":0.02,"shadowStyle":"hard|soft|none","patternStyle":"grid|dots|none"},',
       '  "motion": {"speed":1,"springBounce":0.8,"focusDimOpacity":0.3,"cameraZoom":1.05,"feelNote":"动效手感与节奏"},',
-      '  "dna": {"avoid":["2~4 条绝对不要出现的视觉雷区"],"sfxStyle":"适配的音效气质"},',
+      '  "dna": {"avoid":["2~4 条绝对不要出现的视觉雷区"]},',
       '  "kitAssets": [{"name":"配套视觉积木","category":"card|title|sticker|icon|transition|bg","format":"svg|tsx","tags":["标签"],"description":"何时使用、长什么样"}]',
       '}',
       '',
@@ -269,22 +268,22 @@
     var topic = $('promptTopic').value.trim();
     var st = selectedPromptStyle(); var ratio = $('promptRatio').value; var dur = $('promptDuration').value;
     var audience = $('promptAudience').value.trim() || '短视频新手，喜欢口语化、直接、有节奏的表达';
-    var voice = $('promptVoice').value;
+    var outputTarget = $('promptOutput').value;
     return [
-      '你是一位擅长短视频口播的导演、文案策划和分镜设计师。请根据下面的主题/文案，输出一套可以直接进入 Remotion 制作的口播分镜方案。',
+      '你是一位擅长短视频动效包装的导演、分镜设计师和 Remotion 视觉工程师。请根据下面的主题/文案，输出一套可以直接进入 Remotion 制作的纯动效分镜方案。你只负责视觉包装、动效与素材，不生成配音或音频。',
       '',
       '主题或原始文案：' + topic,
       '目标画幅：' + ratio,
       '目标时长：约 ' + dur + ' 秒',
       '目标受众与语气：' + audience,
-      '建议配音音色：' + voice,
+      '输出目标：' + outputTarget,
       '首选视觉风格：\n' + stylePrompt(st),
       favoriteBlock() ? '\n我的收藏偏好：\n' + favoriteBlock() : '',
       '在线参考库总表：' + (meta.pagesBase || '') + '/INDEX.md',
       '',
       '请输出以下内容：',
       '1. 优化后的口播文案：短句、口语、有钩子、有节奏、有明确结尾引导。',
-      '2. 分镜 JSON 数组，每个镜头字段：{"id":1,"startSec":0,"endSec":3.5,"narration":"这一句口播","subtitle":"上屏字幕","sceneType":"hook|point|list|number|compare|process|quote|demo|cta","layout":"画面布局","onScreenText":["画面大字"],"visual":"画面与动效描述","motion":"动效节奏","sfx":"音效提示","assets":["引用的积木名称或新组件名称"]}。',
+      '2. 分镜 JSON 数组，每个镜头字段：{"id":1,"startSec":0,"endSec":3.5,"narration":"这一句口播","subtitle":"上屏字幕","sceneType":"hook|point|list|number|compare|process|quote|demo|cta","layout":"画面布局","onScreenText":["画面大字"],"visual":"画面与动效描述","motion":"动效节奏","assets":["引用的积木名称或新组件名称"]}。',
       '3. 风格一致性检查：色板、字体、材质、动效、避坑红线是否遵守。',
       '4. 制作风险提示：哪些镜头需要额外素材、图表或数据核对。',
       '',
@@ -301,15 +300,15 @@
     var img = $('promptImageDesc').value.trim() || '（图片阶段接入后，此处会由参考图自动解析风格 DNA）';
     var st = selectedPromptStyle(); var ratio = $('promptRatio').value; var dur = $('promptDuration').value;
     var audience = $('promptAudience').value.trim() || '短视频新手，喜欢口语化、直接、有节奏的表达';
-    var voice = $('promptVoice').value;
+    var outputTarget = $('promptOutput').value;
     return [
-      '你是一位“短视频导演 + Remotion 工程师 + 视觉质检员”。请把我给的一张参考图和一句话主题，做成一条可以直接渲染的纯动效口播视频方案。',
+      '你是一位“短视频动效导演 + Remotion 工程师 + 视觉质检员”。请把我给的一张参考图和一句话主题，做成一条可以直接渲染的纯动效包装方案。你只负责动效、分镜和视觉素材，不生成配音或音频内容。',
       '',
       '【输入】',
       '主题或口播文案：' + topic,
       '参考图描述：' + img,
       '画幅：' + ratio + '｜目标时长：约 ' + dur + ' 秒',
-      '受众与语气：' + audience + '｜配音音色：' + voice,
+      '受众与语气：' + audience + '｜输出目标：' + outputTarget,
       '',
       '【首选视觉风格】',
       stylePrompt(st),
@@ -320,18 +319,19 @@
       '2. 口播文案：把我的一句话扩写成 ' + dur + ' 秒左右的口播稿；如果我已经给了完整文案，则只做断句和节奏优化，不改变事实。',
       '3. 分镜编排：拆成 6~12 个镜头，每个镜头必须对应一句口播；镜头类型包括 hook / point / list / number / compare / process / quote / demo / cta。',
       '4. 视觉积木选择：优先使用我收藏的积木和参考库中同风格积木；没有合适积木时，按风格 DNA 新建组件。',
-      '5. 配音与字幕：按分镜输出 TTS 台词、语速、停顿和上屏字幕；TTS 文本与字幕文本分开，数字读法和屏幕显示分别处理。',
-      '6. Remotion 实施：给出每个镜头的组件结构、时间轴、转场、音效和渲染注意事项。若你具备代码执行能力，请直接生成可运行的 Remotion 工程；否则先输出完整分镜与代码骨架。',
-      '7. 自动质检：检查文字溢出、遮挡、安全区、错字、数据口径、音画不同步、风格冲突。',
+      '5. 上屏字幕与动效节奏：只输出屏幕字幕、强调词、出现时间、动效节奏和素材使用方式；不要生成配音或音频内容。',
+      '6. Remotion 实施：给出每个镜头的组件结构、时间轴、转场、动效和渲染注意事项。若你具备代码执行能力，请直接生成可运行的 Remotion 工程；否则先输出完整分镜与代码骨架。',
+      '7. 自动质检：检查文字溢出、遮挡、安全区、错字、数据口径、动效节奏和风格冲突。',
       '',
       '【必须输出的结构】',
       'A. 口播文案（带段落和预计时长）',
       'B. 风格解析摘要（色板、字体、材质、动效手感、避坑）',
-      'C. 分镜 JSON 数组：字段包含 id,startSec,endSec,narration,subtitle,ttsText,sceneType,layout,onScreenText,visual,motion,sfx,assets',
+      'C. 分镜 JSON 数组：字段包含 id,startSec,endSec,narration,subtitle,sceneType,layout,onScreenText,visual,motion,assets',
       'D. 组件实施清单：复用哪些积木、新建哪些组件、每个组件负责哪一秒',
       'E. 质检清单与待确认项',
       '',
       '【硬性红线】',
+      '- 只做动效与素材，不输出配音或音频生成方案。',
       '- 严格保持所选风格，不要把不同风格的配色、字体、圆角和动效混在一起。',
       '- 字幕和重点大字必须可读，不能压住人脸、不能超出画幅安全区。',
       '- 数据、年份、比例、专有名词必须来自我的输入；不确定的内容标注“待确认”。',

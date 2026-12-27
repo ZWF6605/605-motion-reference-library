@@ -19,7 +19,7 @@
       <nav class="main-nav" aria-label="主导航">
         <button class="nav-btn is-active" data-tab="styles">风格库 <span id="navStyleCount">8</span></button>
         <button class="nav-btn" data-tab="assets">视觉积木 <span id="navAssetCount">46</span></button>
-        <button class="nav-btn" data-tab="preferences">导演偏好 <span id="navPrefCount">14</span></button>
+        <button class="nav-btn" data-tab="preferences">导演偏好 <span id="navPrefCount">12</span></button>
         <button class="nav-btn nav-accent" data-tab="prompts">提示词工坊</button>
       </nav>
       <div class="top-actions">
@@ -50,14 +50,14 @@
           <div class="screen-copy"><small>STYLE DNA</small><b>风格不是滤镜，<br>是决策规则。</b><span>色板 · 字体 · 质感 · 动效 · 避坑</span></div>
         </div>
         <div class="board-tokens"><span style="--c:#D89B3C"></span><span style="--c:#D4523A"></span><span style="--c:#15110C"></span><span style="--c:#F0EAE0"></span><i>→ AI Prompt</i></div>
-        <div class="board-foot"><span>8 STYLES</span><span>46 KIT ASSETS</span><span>14 PREFERENCES</span></div>
+        <div class="board-foot"><span>8 STYLES</span><span>46 KIT ASSETS</span><span>12 PREFERENCES</span></div>
       </div>
     </section>
 
     <section class="metrics" aria-label="素材统计">
       <div class="metric"><b id="metricStyles">8</b><span>套自有风格</span><small>色彩、字体、质感与动效 DNA</small></div>
       <div class="metric"><b id="metricAssets">46</b><span>件视觉积木</span><small>30 个 TSX 参考 · 16 个 SVG 参考</small></div>
-      <div class="metric"><b id="metricPrefs">14</b><span>条导演偏好</span><small>把“我觉得对”变成长期规则</small></div>
+      <div class="metric"><b id="metricPrefs">12</b><span>条导演偏好</span><small>把“我觉得对”变成长期规则</small></div>
       <div class="metric"><b>2</b><span>种提示词入口</span><small>组合收藏 / 一张图 + 一句话</small></div>
     </section>
 
@@ -98,7 +98,7 @@
         </div>
         <div class="prompt-layout">
           <div class="prompt-form">
-            <div class="field"><label for="promptMode">要生成什么提示词？</label><select id="promptMode"><option value="video">一张图 + 一句话 → 纯动效口播视频</option><option value="style">参考图 → 风格包 JSON</option><option value="storyboard">主题/文案 → 口播分镜方案</option></select></div>
+            <div class="field"><label for="promptMode">要生成什么提示词？</label><select id="promptMode"><option value="video">一张图 + 一句话 → 动效包装方案</option><option value="style">参考图 → 风格包 JSON</option><option value="storyboard">主题/文案 → 口播分镜方案</option></select></div>
             <div class="field"><label for="promptTopic">主题或口播文案 <span class="req">*</span></label><textarea id="promptTopic" rows="4" placeholder="例如：给新手讲清楚，AI 剪辑已经进化到什么程度了。&#10;也可以直接粘贴完整口播稿。"></textarea></div>
             <div class="field"><label for="promptImageDesc">参考图描述 <span class="hint">图片阶段接入前，先用文字描述</span></label><textarea id="promptImageDesc" rows="3" placeholder="例如：暖黑底、琥珀金、宋体编辑部、极细线框、底部方格进度条，整体克制高级。"></textarea></div>
             <div class="field-row">
@@ -107,7 +107,7 @@
             </div>
             <div class="field-row">
               <div class="field"><label for="promptAudience">受众 / 语气</label><input id="promptAudience" type="text" placeholder="例如：新手创作者，口语、直接、有节奏"></div>
-              <div class="field"><label for="promptVoice">配音音色</label><select id="promptVoice"><option value="不指定，由 AI 按内容推荐">不指定</option><option value="专业男声，克制可信">专业男声</option><option value="温柔女声，亲切讲解">温柔女声</option><option value="磁性男声，知识感">磁性男声</option><option value="活泼女声，综艺节奏">活泼女声</option></select></div>
+              <div class="field"><label for="promptOutput">输出目标</label><select id="promptOutput"><option value="动效分镜 + Remotion 实施建议">动效分镜 + Remotion 实施建议</option><option value="只输出动效与素材提示词">只输出动效与素材提示词</option><option value="输出可运行 Remotion 工程">输出可运行 Remotion 工程</option></select></div>
             </div>
             <div class="field"><label for="promptStyle">首选风格</label><select id="promptStyle"></select></div>
             <div class="prompt-actions"><button class="btn btn-primary" id="generatePromptBtn">生成提示词</button><button class="btn btn-dark" id="copyPromptBtn">复制当前提示词</button></div>
@@ -120,13 +120,13 @@
         </div>
         <div class="quick-prompts">
           <div class="quick-card"><span>给 AI 的长期指令</span><h3>以后做口播，只从这套库里选风格</h3><p>复制一段长期有效的系统级偏好，让 AI 后续做字幕、封面、信息卡时都遵守频道审美。</p><button class="btn btn-outline btn-sm" id="copySystemPromptBtn">复制长期指令</button></div>
-          <div class="quick-card quick-dark"><span>下一阶段预告</span><h3>一张图 → 自动拆风格 → 自动出片</h3><p>图片阶段会接入视觉解析、风格 JSON 导入、分镜编排、TTS 与 Remotion 渲染。</p><button class="btn btn-light btn-sm" data-tab="styles">先收藏风格做准备</button></div>
+          <div class="quick-card quick-dark"><span>下一阶段预告</span><h3>一张图 → 自动拆风格 → 自动出片</h3><p>图片阶段会接入视觉解析、风格 JSON 导入、动效分镜编排与 Remotion 渲染。</p><button class="btn btn-light btn-sm" data-tab="styles">先收藏风格做准备</button></div>
         </div>
       </section>
     </section>
   </main>
 
-  <footer class="footer"><div><b>陆零伍动效工坊 · 视觉参考库</b><span>公开版仅收录自有风格、视觉预览与提示词；不包含个人配音、封面、项目数据或第三方未核验授权素材。</span></div><div class="footer-right"><a href="INDEX.md" target="_blank" rel="noopener">给 AI 的在线总表 INDEX.md ↗</a><span id="footerYear"></span></div></footer>
+  <footer class="footer"><div><b>陆零伍动效工坊 · 视觉参考库</b><span>公开版仅收录自有风格、动效积木、视觉预览与提示词；不包含个人项目数据、封面或第三方未核验授权素材。</span></div><div class="footer-right"><a href="INDEX.md" target="_blank" rel="noopener">给 AI 的在线总表 INDEX.md ↗</a><span id="footerYear"></span></div></footer>
 
   <dialog id="detailDialog" class="detail-dialog"><button class="dialog-close" id="dialogClose" aria-label="关闭">×</button><div id="detailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
