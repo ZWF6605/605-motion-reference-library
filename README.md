@@ -4,9 +4,9 @@
 
 这是「陆零伍动效工坊」的公开版视觉参考库：用静态网页展示自有风格、视觉积木和导演偏好，并把它们编译成可以直接交给 AI 的结构化提示词。
 
-- 在线访问：<https://ajubao233.github.io/605-motion-reference-library/>
-- 给 AI 的在线总表：<https://ajubao233.github.io/605-motion-reference-library/INDEX.md>
-- 结构化 JSON：<https://ajubao233.github.io/605-motion-reference-library/data/library.json>
+- 在线访问：<https://zwf6605.github.io/605-motion-reference-library/>
+- 给 AI 的在线总表：<https://zwf6605.github.io/605-motion-reference-library/INDEX.md>
+- 结构化 JSON：<https://zwf6605.github.io/605-motion-reference-library/data/library.json>
 
 ## 当前公开内容
 

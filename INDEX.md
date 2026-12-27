@@ -1,7 +1,7 @@
 # 陆零伍动效工坊 · 视觉参考库 INDEX
 
-> 给 AI 读取的在线总表：https://ajubao233.github.io/605-motion-reference-library/INDEX.md
-> 可视化画廊：https://ajubao233.github.io/605-motion-reference-library/
+> 给 AI 读取的在线总表：https://zwf6605.github.io/605-motion-reference-library/INDEX.md
+> 可视化画廊：https://zwf6605.github.io/605-motion-reference-library/
 
 当前公开版：8 套自有风格 · 46 件视觉积木（30 个 Remotion TSX 参考 / 16 个 SVG 参考） · 12 条导演偏好。
 
@@ -166,6 +166,6 @@
 - [全局][构图] **竖屏短视频左右安全区居中构图**：9:16 竖屏视频左右两边必须保留充足安全边距（左右各 ≥ 96px，核心内容居中控制在 888px 以内，顶底 HUD 与字幕同步收窄），避免在抖音、视频号、小红书等短视频平台播放时左右边缘被裁切或被右侧交互按钮遮挡。
 
 ## 在线入口
-- 可视化参考库：https://ajubao233.github.io/605-motion-reference-library/
-- 结构化 JSON：https://ajubao233.github.io/605-motion-reference-library/data/library.json
-- 给 AI 的总表：https://ajubao233.github.io/605-motion-reference-library/INDEX.md
+- 可视化参考库：https://zwf6605.github.io/605-motion-reference-library/
+- 结构化 JSON：https://zwf6605.github.io/605-motion-reference-library/data/library.json
+- 给 AI 的总表：https://zwf6605.github.io/605-motion-reference-library/INDEX.md
