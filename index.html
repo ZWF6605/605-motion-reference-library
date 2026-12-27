@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="陆零伍动效工坊视觉参考库：8 套自有风格、50 件视觉积木、240 个实时动效、37 条试听音效与 AI 提示词工坊。">
+  <meta name="description" content="陆零伍动效工坊视觉参考库：8 套自有风格、20 套口播与动效模板、50 件视觉积木、240 个实时动效、37 条试听音效。">
   <title>陆零伍动效工坊 · 视觉参考库</title>
-  <link rel="stylesheet" href="app/styles.css?v=20261227d">
+  <link rel="stylesheet" href="app/styles.css?v=20261227e">
 </head>
 <body>
   <div class="ambient" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
@@ -18,6 +18,7 @@
       </a>
       <nav class="main-nav" role="tablist" aria-label="主导航">
         <button class="nav-btn is-active" role="tab" aria-selected="true" data-tab="styles">风格库 <span id="navStyleCount">8</span></button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="templates">口播模板 <span id="navTemplateCount">20</span></button>
         <button class="nav-btn" role="tab" aria-selected="false" data-tab="assets">视觉积木 <span id="navAssetCount">50</span></button>
         <button class="nav-btn" role="tab" aria-selected="false" data-tab="motions">实时动效 <span id="navMotionCount">240</span></button>
         <button class="nav-btn" role="tab" aria-selected="false" data-tab="sfx">试听音效 <span id="navSfxCount">37</span></button>
@@ -51,15 +52,15 @@
           <div class="screen-copy"><small>STYLE DNA</small><b>风格不是滤镜，<br>是决策规则。</b><span>色板 · 字体 · 质感 · 动效 · 避坑</span></div>
         </div>
         <div class="board-tokens"><span style="--c:#D89B3C"></span><span style="--c:#D4523A"></span><span style="--c:#15110C"></span><span style="--c:#F0EAE0"></span><i>→ AI Prompt</i></div>
-        <div class="board-foot"><span>8 STYLES</span><span>50 KIT ASSETS</span><span>240 MOTIONS · 37 SFX</span></div>
+        <div class="board-foot"><span>8 STYLES</span><span>20 TEMPLATES</span><span>240 MOTIONS · 37 SFX</span></div>
       </div>
     </section>
 
     <section class="metrics" aria-label="素材统计">
       <div class="metric"><b id="metricStyles">8</b><span>套自有风格</span><small>色彩、字体、质感与动效 DNA</small></div>
+      <div class="metric"><b id="metricTemplates">20</b><span>套口播与动效模板</span><small>12 可换肤口播卡 · 8 工坊模板</small></div>
       <div class="metric"><b id="metricAssets">50</b><span>件视觉积木</span><small>30 TSX 参考 · 20 可复制 SVG</small></div>
-      <div class="metric"><b id="metricMotions">240</b><span>个实时动效</span><small>MIT 实时动画 · 英文标准名+参数</small></div>
-      <div class="metric"><b id="metricSfx">37</b><span>条试听音效</span><small>CC0 纸笔盖章撕纸 · 点按试听</small></div>
+      <div class="metric"><b>277</b><span>动效与音效</span><small>240 MIT 实时动效 · 37 CC0 音效</small></div>
     </section>
 
     <section class="workspace">
@@ -71,6 +72,17 @@
         <div class="chip-row" id="styleFamilies"></div>
         <div class="card-grid style-grid" id="styleGrid"></div>
         <div class="empty" id="styleEmpty" hidden>没有找到匹配的风格，换个关键词试试。</div>
+      </section>
+
+      <section class="panel" id="panel-templates" data-panel="templates">
+        <div class="panel-head">
+          <div><span class="section-kicker">02 / ORAL &amp; STUDIO TEMPLATES</span><h2>口播卡片一键换肤 + 动效工坊模板</h2><p>12 张高频口播版式支持切换任意 605 风格实时换肤预览；另收录动效工坊 8 套高级转场与 3D 卡片模板。复制时自动带上当前所选风格参数。</p></div>
+          <div class="panel-tools"><label class="search"><span>⌕</span><input id="templateSearch" type="search" placeholder="搜索模板名、用途、标签…" autocomplete="off"></label><button class="btn btn-outline btn-sm" id="templateFavToggle">♡ 只看收藏</button></div>
+        </div>
+        <div class="skin-bar" id="templateSkinBar" aria-label="切换预览风格"></div>
+        <div class="chip-row" id="templateFilters"></div>
+        <div class="card-grid template-grid" id="templateGrid"></div>
+        <div class="empty" id="templateEmpty" hidden>没有找到匹配的模板，换个关键词试试。</div>
       </section>
 
       <section class="panel" id="panel-assets" data-panel="assets">
@@ -143,10 +155,11 @@
   <dialog id="detailDialog" class="detail-dialog"><button class="dialog-close" id="dialogClose" aria-label="关闭">×</button><div id="detailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="vendor/motion-prompt/runtime.js?v=20261227d"></script>
-  <script src="data/library.js?v=20261227d"></script>
-  <script src="data/motions.js?v=20261227d"></script>
-  <script src="data/sfx.js?v=20261227d"></script>
-  <script src="app/app.js?v=20261227d"></script>
+  <script src="vendor/motion-prompt/runtime.js?v=20261227e"></script>
+  <script src="data/library.js?v=20261227e"></script>
+  <script src="data/templates.js?v=20261227e"></script>
+  <script src="data/motions.js?v=20261227e"></script>
+  <script src="data/sfx.js?v=20261227e"></script>
+  <script src="app/app.js?v=20261227e"></script>
 </body>
 </html>

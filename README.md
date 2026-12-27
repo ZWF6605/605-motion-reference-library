@@ -12,6 +12,7 @@
 ## 当前公开内容
 
 - **8 套自有风格**：Risograph 双色杂志、瑞士工业白板、克莱因 OS、卡通讲解 · 阳光漫威、酷炫科技 · 金属星轨、绯红金墨贺岁、纸面透视 · 松石朱砂刊、暗室琥珀刊
+- **20 套口播与动效模板**：12 张原创可实时换肤的口播卡片版式（切换任意 605 风格即时换肤预览）+ 8 套动效工坊高级转场/3D 卡片模板，复制提示词自动带上当前风格规范
 - **50 件视觉积木参考**：30 个 Remotion TSX 组件视觉参考 + 20 个可一键复制 SVG 代码的矢量参考（已补齐 `04 · Risograph` 与 `06 · 瑞士工业白板` 配套积木）
 - **240 个实时播放的标准动效**：源自 [Motion Prompt](https://github.com/showheyohtaki/motion-prompt)（MIT © 2026 Shohei Ohtaki），涵盖动态图形、镜头转场、UI 与网页、图解图表、摄影与画风，点击即可复制英文标准名与精确参数
 - **37 条可试听 CC0 音效**：涵盖马克笔、铅笔、翻页、揉纸、盖章、撕胶带、撕纸、拔笔帽 8 大类，全部来自 Freesound（CC0 1.0），逐条来源见 `assets/sfx/SOURCES.md`
@@ -50,6 +51,7 @@ npx serve .
 ├── data/
 │   ├── library.js      # 网页直接加载的自有风格与积木数据包
 │   ├── library.json    # 结构化数据
+│   ├── templates.js    # 12 张可换肤口播卡 + 8 套工坊模板
 │   ├── motions.js      # 240 个实时动效目录（Motion Prompt MIT）
 │   └── sfx.js          # 37 条试听音效索引（Freesound CC0）
 ├── vendor/
@@ -81,7 +83,8 @@ npx serve .
 
 ## 版权与授权说明
 
-- 自有风格、提示词规范与公开 SVG 预览可用于个人及团队的 AI 创作工作流；内部 Remotion TSX 源码不在公开范围内。
+- 自有风格、原创口播卡片版式、提示词规范与公开 SVG 预览可用于个人及团队的 AI 创作工作流；内部 Remotion TSX 源码不在公开范围内。
+- 8 套工坊高级动效模板保留原始来源与许可署名（MotionHarness MIT、video-shotcraft Apache-2.0、xiaxia-motion-library），详见 `data/templates.js`。
 - 实时动效动画与规格源自 [Motion Prompt](https://github.com/showheyohtaki/motion-prompt)，采用 **MIT License © 2026 Shohei Ohtaki**，授权全文见 [vendor/motion-prompt/LICENSE](vendor/motion-prompt/LICENSE)。
 - 37 条纸笔与动作音效全部来自 Freesound，采用 **CC0 1.0 公共领域许可**（可商用免署名），逐条来源见 [assets/sfx/SOURCES.md](assets/sfx/SOURCES.md)。
 

@@ -3,7 +3,7 @@
 > 给 AI 读取的在线总表：https://zwf6605.github.io/605-motion-reference-library/INDEX.md
 > 可视化画廊：https://zwf6605.github.io/605-motion-reference-library/
 
-当前公开版：8 套自有风格 · 50 件视觉积木（30 个 Remotion TSX 参考 / 20 个可复制 SVG 参考）· 240 个实时标准动效（Motion Prompt MIT）· 37 条 CC0 试听音效（Freesound）。
+当前公开版：8 套自有风格 · 20 套口播与动效模板（12 可换肤口播卡 / 8 工坊模板）· 50 件视觉积木（30 个 Remotion TSX 参考 / 20 个可复制 SVG 参考）· 240 个实时标准动效（Motion Prompt MIT）· 37 条 CC0 试听音效（Freesound）。
 
 ## 使用原则
 
@@ -158,6 +158,10 @@
 - `kit-ee6409de` **底部方格章节进度条 (SquareStepperHud)**｜贴纸｜TSX｜账号标志性底部居中进度指示器：已完成/当前章节为实心琥珀金圆角小方格，后续章节为 1px 极细空心线框。
 - `kit-908c2bf0` **水平琥珀时间轴卡片 (AmberTimelineRow)**｜卡片｜TSX｜升级动效版水平琥珀时间轴卡片：发光信标沿轴滑行 + 垂挂锚杆伸出 + 透视弹簧翻落 + 激活态平滑浮起与暖琥珀玻璃扫光（严格保持暗室琥珀刊视觉风格）。
 - `kit-3b5bc7b1` **暗室琥珀暖光画布 (ObsidianEditorialBg)**｜背景｜TSX｜暖黑炭金底色 #0E0B08 + 中心缓慢呼吸的径向暖棕光晕 + 顶部极淡几何括号暗纹，可选左上角眉标与宋体章节大标题。
+
+## 口播与动效模板（20 套）
+- **12 张可换肤口播卡**：开场钩子、大数字冲击、左右对比、三步清单、核心金句、避坑警示、时间轴演进、数据柱状对比、问答对话、三段流程、方法论公式、结尾关注引导（网页端支持联动 8 套风格实时换肤，数据见 `data/templates.js`）。
+- **8 套工坊模板**：数字时光隧道 · 年份穿越、圆心匹配光圈转场、弧形焦点画廊、3D 环形滑廊、聚光人像轮播、物理绕尾堆叠换卡、液态玻璃双槽滚价卡、激光扫描科技悬停卡。
 
 ## 实时动效与试听音效
 - **240 个实时动效**：源自 Motion Prompt（MIT © 2026 Shohei Ohtaki），目录见 `data/motions.js`，授权全文见 `vendor/motion-prompt/LICENSE`。
