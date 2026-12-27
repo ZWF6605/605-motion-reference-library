@@ -71,3 +71,13 @@ npx serve .
 ## 版权说明
 
 本仓库用于公开展示陆零伍动效工坊的视觉参考与提示词能力。公开可浏览不代表放弃著作权；未经许可，请勿将本仓库的素材、文案或视觉预览用于再分发、转售或批量训练。
+
+## 宣传物料
+
+- 使用指南长图（1440×1920）：`assets/promo/launch-poster.png`
+- 朋友圈/社群分享卡（1440×1440）：`assets/promo/share-card.png`
+
+GitHub Pages 直链：
+
+- <https://zwf6605.github.io/605-motion-reference-library/assets/promo/launch-poster.png>
+- <https://zwf6605.github.io/605-motion-reference-library/assets/promo/share-card.png>
