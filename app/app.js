@@ -6,12 +6,23 @@
   var meta = LIB.meta || {};
   var FAV_KEY = '605-motion-reference-favorites-v1';
   var CAT = { card: '卡片', title: '标题', sticker: '贴纸', icon: '图标', transition: '转场', bg: '背景', asset: '素材' };
+  var STYLE_CODES = {
+    'preset-riso-zine': '04 · RISO',
+    'preset-swiss-braun': '06 · BRAUN',
+    'preset-klein-os-128bpm': '07 · KLEIN',
+    'custom-139f5363': 'SUNNY',
+    'custom-508097ba': 'ORBIT',
+    'custom-5a29291d': 'CRIMSON',
+    'custom-7dd701a0': 'PAPER',
+    'custom-obsidian-amber-editorial': '08 · AMBER'
+  };
   var $ = function (id) { return document.getElementById(id); };
   var state = {
     tab: 'styles',
     favs: loadFavs(),
     styleFamily: 'all', styleQuery: '', styleFavOnly: false,
     assetStyle: 'all', assetCategory: 'all', assetQuery: '', assetFavOnly: false,
+    dialogKind: null, dialogId: null,
     lastPrompt: ''
   };
   var styleById = {}; styles.forEach(function (s) { styleById[s.id] = s; });
@@ -74,14 +85,22 @@
   }
   function styleMini(s) {
     var c = s.colors || {}, su = s.surface || {}, t = s.typography || {};
+    var radius = su.radius != null && su.radius !== '' ? Math.min(Number(su.radius), 24) : 14;
+    if (isNaN(radius)) radius = 14;
+    var stroke = su.strokeWidth != null && su.strokeWidth !== '' ? Math.min(Number(su.strokeWidth), 3) : 1;
+    if (isNaN(stroke)) stroke = 1;
+    var code = STYLE_CODES[s.id] || (s.id || 'STYLE').replace(/^(preset|custom)-/i, '').slice(0, 8).toUpperCase();
+    var shadowStyle = su.shadowStyle || 'soft';
+    var patternStyle = su.patternStyle || 'dots';
     var st = [
       '--bg:' + c.canvasBg, '--panel:' + (c.canvasPanel || c.canvasBg), '--card:' + c.cardBg, '--text:' + (c.canvasText || '#171512'), '--muted:' + (c.canvasMuted || '#777'),
       '--inkc:' + (c.ink || '#171512'), '--accent:' + c.accentPrimary, '--accent2:' + c.accentSecondary, '--accentText:' + (c.accentText || '#fff'),
-      '--highlight:' + (c.highlightBg || 'rgba(255,255,255,.2)'), '--r:' + Math.min(Number(su.radius) || 14, 24) + 'px', '--stroke:' + Math.min(Number(su.strokeWidth) || 1, 3) + 'px',
+      '--highlight:' + (c.highlightBg || 'rgba(255,255,255,.2)'), '--r:' + radius + 'px', '--stroke:' + stroke + 'px',
+      '--shadow-off:' + Math.min(Number(su.shadowOffset) || 6, 10) + 'px',
       '--display:' + (t.display || 'sans-serif')
     ].join(';');
-    return '<div class="style-mini" style="' + esc(st) + '">' +
-      '<div class="mini-top"><span>605 / ' + esc((s.id || '').slice(-6).toUpperCase()) + '</span><span>' + esc(s.family) + '</span></div>' +
+    return '<div class="style-mini" data-shadow="' + esc(shadowStyle) + '" data-pattern="' + esc(patternStyle) + '" style="' + esc(st) + '">' +
+      '<div class="mini-top"><span>605 / ' + esc(code) + '</span><span>' + esc(s.family) + '</span></div>' +
       '<span class="mini-pill">' + esc((s.moodTags && s.moodTags[0]) || 'STYLE DNA') + '</span>' +
       '<div class="mini-title">让复杂内容<br><em>一眼看懂</em></div>' +
       '<div class="mini-sub">' + esc(s.tagline || '') + '</div>' +
@@ -119,7 +138,7 @@
       var moods = (s.moodTags || []).slice(0, 4).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
       return '<article class="style-card" data-open-kind="style" data-open-id="' + esc(s.id) + '" tabindex="0">' +
         styleMini(s) +
-        '<div class="style-card-body"><div class="style-card-top"><h3>' + esc(s.name) + '</h3><button class="fav-btn' + (isFav('style', s.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="style" data-id="' + esc(s.id) + '">' + (isFav('style', s.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
+        '<div class="style-card-body"><div class="style-card-top"><h3>' + esc(s.name) + '</h3><button class="fav-btn' + (isFav('style', s.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="style" data-id="' + esc(s.id) + '">' + (isFav('style', s.id) ? '♥ 已收藏' : '♡ 收藏') + '</button></div>' +
         '<p class="style-tagline">' + esc(s.tagline) + '</p>' +
         '<div class="mini-mood">' + moods + '</div>' +
         '<div class="style-meta"><div class="swatches">' + sw + '</div><span class="style-count">' + count + ' 件积木</span></div>' +
@@ -156,7 +175,7 @@
         '<div class="asset-preview">' + svgFor(a) + '</div>' +
         '<div class="asset-card-body"><div class="asset-badges"><span class="badge ' + esc(a.format) + '">' + esc(String(a.format).toUpperCase()) + '</span><span class="badge cat">' + esc(catName(a.category)) + '</span>' + tags + '</div>' +
         '<h3>' + esc(a.name) + '</h3><p class="asset-desc">' + esc(a.description) + '</p>' +
-        '<div class="asset-foot"><span class="asset-style">' + esc(a.styleName) + '</span><button class="fav-btn' + (isFav('asset', a.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
+        '<div class="asset-foot"><span class="asset-style">' + esc(a.styleName) + '</span><button class="fav-btn' + (isFav('asset', a.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已收藏' : '♡ 收藏') + '</button></div>' +
         '<div class="asset-actions"><button class="btn btn-outline" data-action="copy-asset" data-id="' + esc(a.id) + '">复制提示词</button><button class="btn btn-dark" data-action="open" data-kind="asset" data-id="' + esc(a.id) + '">看大图</button></div></div></article>';
     }).join('');
     $('assetEmpty').hidden = list.length > 0;
@@ -172,9 +191,11 @@
   function buildBundlePrompt() {
     var fav = getFavItems();
     var idx = (meta.pagesBase || '') + '/INDEX.md';
+    var llms = (meta.pagesBase || '') + '/llms.txt';
     var lines = [];
     if (!fav.styles.length && !fav.assets.length) {
       lines.push('以后帮我制作口播视频、字幕、信息卡、封面或分镜时，请优先从《陆零伍动效工坊 · 视觉参考库》中选择风格与视觉积木。');
+      lines.push('AI 直连入口：' + llms);
       lines.push('在线给 AI 的总表：' + idx);
       lines.push('默认先从以下自有风格中选择最适合内容的一套：' + styles.map(function (s) { return s.name; }).join('、') + '。');
       lines.push('必须保持所选风格的色板、字体、材质、动效手感与避坑红线；不要混用互相冲突的风格。');
@@ -182,15 +203,18 @@
       lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的风格与积木。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用这些风格和视觉积木：');
       if (fav.styles.length) { lines.push('\n【收藏风格】'); fav.styles.forEach(function (s, i) { lines.push('\n' + (i + 1) + '. ' + stylePrompt(s)); }); }
       if (fav.assets.length) { lines.push('\n【收藏视觉积木】'); fav.assets.forEach(function (a) { lines.push('- ' + a.name + '｜' + a.styleName + '｜' + catName(a.category) + '｜' + (a.tags || []).join('、') + '｜' + a.description); }); }
-      lines.push('\n完整在线总表：' + idx);
+      lines.push('\nAI 直连入口：' + llms);
+      lines.push('完整在线总表：' + idx);
       lines.push('如果收藏内容没有覆盖某个新场景，请从在线总表的 8 套自有风格中补充选择，不要凭空发明冲突风格。');
     }
     return lines.join('\n');
   }
   function buildSystemPrompt() {
     var idx = (meta.pagesBase || '') + '/INDEX.md';
+    var llms = (meta.pagesBase || '') + '/llms.txt';
     return [
       '以后帮我制作口播视频、字幕、封面、信息卡或分镜时，请严格从《陆零伍动效工坊 · 视觉参考库》中选择视觉风格与积木。',
+      'AI 直连入口：' + llms,
       '在线总表：' + idx,
       '工作原则：',
       '1. 先根据内容主题、受众和情绪选择最匹配的一套风格，不要混搭冲突风格。',
@@ -329,14 +353,32 @@
     sel.innerHTML = '<option value="">自动：优先使用我收藏的第一套风格</option>' + styles.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
     if (current && styleById[current]) sel.value = current;
   }
+  function replayPreview() {
+    var target = $('detailBody').querySelector('.style-mini, .detail-preview');
+    if (!target) return;
+    target.classList.remove('is-playing');
+    void target.offsetWidth;
+    target.classList.add('is-playing');
+  }
+  function stepDialog(dir) {
+    if (!$('detailDialog').open || !state.dialogKind || !state.dialogId) return;
+    var list = state.dialogKind === 'style' ? styles.filter(styleMatches) : assets.filter(assetMatches);
+    if (!list.length) return;
+    var idx = list.findIndex(function (x) { return x.id === state.dialogId; });
+    if (idx < 0) return;
+    var next = list[(idx + dir + list.length) % list.length];
+    if (next) openDetail(state.dialogKind, next.id);
+  }
   function openDetail(kind, id) {
+    state.dialogKind = kind;
+    state.dialogId = id;
     var body = $('detailBody');
     if (kind === 'style') {
       var s = styleById[id]; if (!s) return;
       var c = s.colors || {}, t = s.typography || {}, su = s.surface || {}, m = s.motion || {};
       var related = assets.filter(function (a) { return a.styleId === s.id; });
       body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">STYLE PACK / ' + esc(s.family) + '</span><h2>' + esc(s.name) + '</h2><p class="dialog-lead">' + esc(s.tagline) + '</p>' +
-        '<div class="detail-style-mini">' + styleMini(s) + '</div>' +
+        '<div class="detail-style-mini">' + styleMini(s) + '<div class="preview-bar"><button class="btn btn-outline btn-xs" data-action="replay">↻ 演示动效</button><span class="preview-tip">提示：键盘 ← / → 切换风格</span></div></div>' +
         '<div class="detail-grid"><div class="token-box"><b>色板</b>画布 ' + esc(c.canvasBg) + '<br>卡片 ' + esc(c.cardBg) + '<br>墨线 ' + esc(c.ink) + '<br>主强调 ' + esc(c.accentPrimary) + '<br>次强调 ' + esc(c.accentSecondary) + '</div>' +
         '<div class="token-box"><b>字体与表面</b>标题：' + esc(t.display) + '<br>正文：' + esc(t.body) + '<br>描边 ' + esc(su.strokeWidth) + 'px · 圆角 ' + esc(su.radius) + 'px<br>阴影 ' + esc(su.shadowStyle) + ' · 底纹 ' + esc(su.patternStyle) + '</div></div>' +
         '<h3>动效手感</h3><p class="dialog-lead">' + esc(m.feelNote || '—') + '</p>' +
@@ -344,17 +386,26 @@
         '<h3>配套视觉积木（' + related.length + '）</h3><p class="dialog-lead">' + (related.length ? related.map(function (a) { return esc(a.name); }).join('、') : '这套风格暂无公开积木，可作为基础风格提示词使用。') + '</p>' +
         '<h3>可直接交给 AI 的风格提示词</h3><div class="detail-prompt">' + esc(stylePrompt(s)) + '</div>' +
         '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-style" data-id="' + esc(s.id) + '">复制风格提示词</button><button class="btn btn-outline" data-action="fav" data-kind="style" data-id="' + esc(s.id) + '">' + (isFav('style', s.id) ? '♥ 已收藏' : '♡ 收藏风格') + '</button></div></div>';
+      replayPreview();
     } else if (kind === 'asset') {
       var a = assetById[id]; if (!a) return;
-      body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">KIT ASSET / ' + esc(a.format.toUpperCase()) + '</span><h2>' + esc(a.name) + '</h2><p class="dialog-lead">' + esc(a.description) + '</p><div class="detail-preview">' + svgFor(a) + '</div>' +
+      var hasSvgCopy = a.format === 'svg' && !!a.previewSvg;
+      body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">KIT ASSET / ' + esc(a.format.toUpperCase()) + '</span><h2>' + esc(a.name) + '</h2><p class="dialog-lead">' + esc(a.description) + '</p>' +
+        '<div class="detail-preview">' + svgFor(a) + '</div>' +
+        '<div class="preview-bar"><button class="btn btn-outline btn-xs" data-action="replay">↻ 演示动效</button><span class="preview-tip">提示：键盘 ← / → 切换积木</span></div>' +
         '<div class="detail-grid"><div class="token-box"><b>所属风格</b>' + esc(a.styleName) + '</div><div class="token-box"><b>分类与格式</b>' + esc(catName(a.category)) + ' · ' + esc(String(a.format).toUpperCase()) + '</div></div>' +
         '<h3>标签</h3><p class="dialog-lead">' + ((a.tags || []).map(function (x) { return '#' + esc(x); }).join('　') || '—') + '</p>' +
         '<h3>可直接交给 AI 的积木提示词</h3><div class="detail-prompt">' + esc(assetPrompt(a)) + '</div>' +
-        '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-asset" data-id="' + esc(a.id) + '">复制积木提示词</button><button class="btn btn-outline" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已收藏' : '♡ 收藏积木') + '</button></div></div>';
+        '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-asset" data-id="' + esc(a.id) + '">复制积木提示词</button>' +
+        (hasSvgCopy ? '<button class="btn btn-dark" data-action="copy-svg" data-id="' + esc(a.id) + '">复制 SVG 代码</button>' : '') +
+        '<button class="btn btn-outline" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已收藏' : '♡ 收藏积木') + '</button></div></div>';
+      replayPreview();
     }
     if (!$('detailDialog').open) $('detailDialog').showModal();
   }
   function openFavorites() {
+    state.dialogKind = null;
+    state.dialogId = null;
     var fav = getFavItems(); var body = $('detailBody');
     var total = fav.styles.length + fav.assets.length;
     var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格和视觉积木打包成结构化提示词。</p>';
@@ -376,7 +427,11 @@
   function switchTab(tab) {
     state.tab = tab;
     document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === tab); });
-    document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === tab); });
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) {
+      var active = b.getAttribute('data-tab') === tab;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
     var panel = $('panel-' + tab); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   document.addEventListener('click', function (ev) {
@@ -386,8 +441,10 @@
     if (action) {
       var kind = action.getAttribute('data-kind'), id = action.getAttribute('data-id'), act = action.getAttribute('data-action');
       if (act === 'fav') { toggleFav(kind, id); if ($('detailDialog').open) openDetail(kind, id); return; }
+      if (act === 'replay') { replayPreview(); return; }
       if (act === 'copy-style') { var s = styleById[id]; if (s) copyText(stylePrompt(s), '已复制「' + s.name + '」风格提示词'); return; }
       if (act === 'copy-asset') { var a = assetById[id]; if (a) copyText(assetPrompt(a), '已复制「' + a.name + '」积木提示词'); return; }
+      if (act === 'copy-svg') { var sa = assetById[id]; if (sa && sa.previewSvg) copyText(sa.previewSvg, '已复制「' + sa.name + '」SVG 代码'); return; }
       if (act === 'open') { openDetail(kind, id); return; }
     }
     var openCard = ev.target.closest('[data-open-kind]');
@@ -398,7 +455,21 @@
     if (ev.target === $('detailDialog')) $('detailDialog').close();
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && $('detailDialog').open) $('detailDialog').close();
+    var tag = ev.target && ev.target.tagName;
+    var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable);
+    if (ev.key === 'Escape' && $('detailDialog').open) { $('detailDialog').close(); return; }
+    if (ev.key === '/' && !inField && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !$('detailDialog').open) {
+      ev.preventDefault();
+      if (state.tab === 'prompts') switchTab('styles');
+      var target = state.tab === 'assets' ? $('assetSearch') : $('styleSearch');
+      if (target) { target.focus(); target.select(); }
+      return;
+    }
+    if ($('detailDialog').open && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !inField) {
+      ev.preventDefault();
+      stepDialog(ev.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
     if (ev.key === 'Enter') { var card = ev.target.closest && ev.target.closest('[data-open-kind]'); if (card && ev.target === card) openDetail(card.getAttribute('data-open-kind'), card.getAttribute('data-open-id')); }
   });
   $('dialogClose').onclick = function () { $('detailDialog').close(); };
@@ -415,7 +486,9 @@
   $('promptMode').onchange = function () { if (state.lastPrompt) generatePrompt(); };
   $('footerYear').textContent = '© ' + new Date().getFullYear() + ' 陆零伍动效工坊';
   $('navStyleCount').textContent = styles.length; $('navAssetCount').textContent = assets.length;
-  $('metricStyles').textContent = styles.length; $('metricAssets').textContent = assets.length; $('metricTsx').textContent = assets.filter(function (a) { return a.format === 'tsx'; }).length;
+  if ($('metricStyles')) $('metricStyles').textContent = styles.length;
+  if ($('metricAssets')) $('metricAssets').textContent = assets.length;
+  if ($('metricTsx')) $('metricTsx').textContent = assets.filter(function (a) { return a.format === 'tsx'; }).length;
   renderAll();
   try { var initTab = new URLSearchParams(location.search).get('tab'); if (initTab && document.getElementById('panel-' + initTab)) { document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === initTab); }); document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === initTab); }); } } catch (e) {}
   try { if (new URLSearchParams(location.search).get('debug') === '1') { var dbg=[]; document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect(); if(r.right>window.innerWidth+1 && r.width>0) dbg.push({tag:el.tagName,cls:el.className&&String(el.className).slice(0,40),id:el.id||'',right:Math.round(r.right),w:Math.round(r.width)});}); document.body.setAttribute('data-debug',JSON.stringify({innerWidth:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:dbg.slice(0,30)})); } } catch(e) {}
