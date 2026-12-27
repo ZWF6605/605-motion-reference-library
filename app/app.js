@@ -1,0 +1,451 @@
+(function () {
+  'use strict';
+  var LIB = window.MOTION_LIBRARY;
+  if (!LIB) { console.error('Missing data/library.js'); return; }
+  var styles = LIB.styles || [], assets = LIB.assets || [], prefs = LIB.preferences || [];
+  var meta = LIB.meta || {};
+  var FAV_KEY = '605-motion-reference-favorites-v1';
+  var CAT = { card: '卡片', title: '标题', sticker: '贴纸', icon: '图标', transition: '转场', bg: '背景', asset: '素材' };
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    tab: 'styles',
+    favs: loadFavs(),
+    styleFamily: 'all', styleQuery: '', styleFavOnly: false,
+    assetStyle: 'all', assetCategory: 'all', assetQuery: '', assetFavOnly: false,
+    prefQuery: '', prefFavOnly: false,
+    lastPrompt: ''
+  };
+  var styleById = {}; styles.forEach(function (s) { styleById[s.id] = s; });
+  var assetById = {}; assets.forEach(function (a) { assetById[a.id] = a; });
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function loadFavs() {
+    try { var arr = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return new Set(Array.isArray(arr) ? arr : []); } catch (e) { return new Set(); }
+  }
+  function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(state.favs))); } catch (e) {} }
+  function favKey(kind, id) { return kind + ':' + id; }
+  function isFav(kind, id) { return state.favs.has(favKey(kind, id)); }
+  function toggleFav(kind, id) {
+    var k = favKey(kind, id);
+    if (state.favs.has(k)) state.favs.delete(k); else state.favs.add(k);
+    saveFavs(); renderAll();
+  }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function copyText(text, okMsg) {
+    if (!text) { toast('没有可复制的内容'); return; }
+    var done = function () { toast(okMsg || '已复制到剪贴板'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动选择文本'); }
+      document.body.removeChild(ta);
+    }
+  }
+  function svgFor(a) { return a && a.previewSvg ? a.previewSvg : ''; }
+  function catName(c) { return CAT[c] || c || '素材'; }
+  function stylePrompt(s) {
+    var c = s.colors || {}, t = s.typography || {}, su = s.surface || {}, m = s.motion || {}, avoid = (s.dna && s.dna.avoid) || [];
+    return [
+      '风格：' + s.name + '（' + s.family + '）',
+      s.tagline,
+      '视觉气质：' + (s.moodTags || []).join('、'),
+      '色板：画布 ' + c.canvasBg + '；卡片 ' + c.cardBg + '；墨线 ' + c.ink + '；主强调 ' + c.accentPrimary + '；次强调 ' + c.accentSecondary + '；高亮 ' + c.highlightBg,
+      '字体：标题 ' + t.display + '；正文 ' + t.body + '；数字 ' + t.mono,
+      '表面：描边 ' + su.strokeWidth + 'px；圆角 ' + su.radius + 'px；阴影 ' + su.shadowStyle + '；底纹 ' + su.patternStyle,
+      '动效手感：' + (m.feelNote || ''),
+      '避坑：' + avoid.join('；'),
+      '音效气质：' + ((s.dna && s.dna.sfxStyle) || '')
+    ].filter(Boolean).join('\n');
+  }
+  function assetPrompt(a) {
+    return [
+      '视觉积木参考：' + a.name,
+      '所属风格：' + a.styleName,
+      '类别：' + catName(a.category),
+      '格式参考：' + String(a.format || 'svg').toUpperCase() + (a.format === 'tsx' ? '（Remotion 动画组件参考，公开版不含源码）' : '（SVG 矢量参考）'),
+      '标签：' + (a.tags || []).join('、'),
+      '用途与外观：' + a.description,
+      '使用要求：如果当前视频工程已有同类组件，优先复用；如果没有，请按以上描述与所属风格重建同类视觉积木，不要改变风格色板、材质与避坑红线。'
+    ].join('\n');
+  }
+  function prefPrompt(p) {
+    return '[' + (p.scope === 'style' ? '风格专属：' + (p.stylePackName || p.stylePackId) : '全局习惯') + '][' + p.category + '] ' + p.title + '：' + p.rule;
+  }
+  function styleMini(s) {
+    var c = s.colors || {}, su = s.surface || {}, t = s.typography || {};
+    var st = [
+      '--bg:' + c.canvasBg, '--panel:' + (c.canvasPanel || c.canvasBg), '--card:' + c.cardBg, '--text:' + (c.canvasText || '#171512'), '--muted:' + (c.canvasMuted || '#777'),
+      '--inkc:' + (c.ink || '#171512'), '--accent:' + c.accentPrimary, '--accent2:' + c.accentSecondary, '--accentText:' + (c.accentText || '#fff'),
+      '--highlight:' + (c.highlightBg || 'rgba(255,255,255,.2)'), '--r:' + Math.min(Number(su.radius) || 14, 24) + 'px', '--stroke:' + Math.min(Number(su.strokeWidth) || 1, 3) + 'px',
+      '--display:' + (t.display || 'sans-serif')
+    ].join(';');
+    return '<div class="style-mini" style="' + esc(st) + '">' +
+      '<div class="mini-top"><span>605 / ' + esc((s.id || '').slice(-6).toUpperCase()) + '</span><span>' + esc(s.family) + '</span></div>' +
+      '<span class="mini-pill">' + esc((s.moodTags && s.moodTags[0]) || 'STYLE DNA') + '</span>' +
+      '<div class="mini-title">让复杂内容<br><em>一眼看懂</em></div>' +
+      '<div class="mini-sub">' + esc(s.tagline || '') + '</div>' +
+      '<div class="mini-cards"><i></i><i></i></div>' +
+      '<div class="mini-progress"><i></i><i></i><i></i><i></i></div>' +
+      '</div>';
+  }
+  function familyCounts() {
+    var out = {};
+    styles.forEach(function (s) { out[s.family] = (out[s.family] || 0) + 1; });
+    return out;
+  }
+  function renderStyleFamilies() {
+    var counts = familyCounts();
+    var html = '<button class="chip' + (state.styleFamily === 'all' ? ' is-active' : '') + '" data-family="all">全部 <small>' + styles.length + '</small></button>';
+    Object.keys(counts).forEach(function (f) {
+      html += '<button class="chip' + (state.styleFamily === f ? ' is-active' : '') + '" data-family="' + esc(f) + '">' + esc(f) + ' <small>' + counts[f] + '</small></button>';
+    });
+    $('styleFamilies').innerHTML = html;
+  }
+  function styleMatches(s) {
+    if (state.styleFamily !== 'all' && s.family !== state.styleFamily) return false;
+    if (state.styleFavOnly && !isFav('style', s.id)) return false;
+    var q = state.styleQuery.trim().toLowerCase();
+    if (!q) return true;
+    var hay = [s.name, s.tagline, s.family, (s.moodTags || []).join(' '), (s.dna && s.dna.avoid || []).join(' ')].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderStyles() {
+    var list = styles.filter(styleMatches);
+    $('styleGrid').innerHTML = list.map(function (s) {
+      var count = assets.filter(function (a) { return a.styleId === s.id; }).length;
+      var c = s.colors || {};
+      var sw = [c.canvasBg, c.cardBg, c.accentPrimary, c.accentSecondary, c.canvasText].filter(Boolean).map(function (x) { return '<i style="background:' + esc(x) + '"></i>'; }).join('');
+      var moods = (s.moodTags || []).slice(0, 4).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+      return '<article class="style-card" data-open-kind="style" data-open-id="' + esc(s.id) + '" tabindex="0">' +
+        styleMini(s) +
+        '<div class="style-card-body"><div class="style-card-top"><h3>' + esc(s.name) + '</h3><button class="fav-btn' + (isFav('style', s.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="style" data-id="' + esc(s.id) + '">' + (isFav('style', s.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
+        '<p class="style-tagline">' + esc(s.tagline) + '</p>' +
+        '<div class="mini-mood">' + moods + '</div>' +
+        '<div class="style-meta"><div class="swatches">' + sw + '</div><span class="style-count">' + count + ' 件积木</span></div>' +
+        '<div class="style-actions"><button class="btn btn-outline" data-action="copy-style" data-id="' + esc(s.id) + '">复制提示词</button><button class="btn btn-dark" data-action="open" data-kind="style" data-id="' + esc(s.id) + '">查看详情</button></div></div></article>';
+    }).join('');
+    $('styleEmpty').hidden = list.length > 0;
+    $('styleFavToggle').classList.toggle('is-on', state.styleFavOnly);
+    $('styleFavToggle').textContent = state.styleFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
+  }
+  function renderAssetStyleChips() {
+    var counts = {}; assets.forEach(function (a) { counts[a.styleId] = (counts[a.styleId] || 0) + 1; });
+    var html = '<button class="chip' + (state.assetStyle === 'all' ? ' is-active' : '') + '" data-asset-style="all">全部风格 <small>' + assets.length + '</small></button>';
+    styles.forEach(function (s) { if (counts[s.id]) html += '<button class="chip' + (state.assetStyle === s.id ? ' is-active' : '') + '" data-asset-style="' + esc(s.id) + '">' + esc(s.name.replace(/^.*?·\s*/, '')) + ' <small>' + counts[s.id] + '</small></button>'; });
+    $('assetStyles').innerHTML = html;
+    var cats = {}; assets.forEach(function (a) { cats[a.category] = (cats[a.category] || 0) + 1; });
+    var ch = '<button class="chip' + (state.assetCategory === 'all' ? ' is-active' : '') + '" data-asset-cat="all">全部类别 <small>' + assets.length + '</small></button>';
+    Object.keys(cats).forEach(function (c) { ch += '<button class="chip' + (state.assetCategory === c ? ' is-active' : '') + '" data-asset-cat="' + esc(c) + '">' + esc(catName(c)) + ' <small>' + cats[c] + '</small></button>'; });
+    $('assetCategories').innerHTML = ch;
+  }
+  function assetMatches(a) {
+    if (state.assetStyle !== 'all' && a.styleId !== state.assetStyle) return false;
+    if (state.assetCategory !== 'all' && a.category !== state.assetCategory) return false;
+    if (state.assetFavOnly && !isFav('asset', a.id)) return false;
+    var q = state.assetQuery.trim().toLowerCase();
+    if (!q) return true;
+    var hay = [a.name, a.description, a.styleName, (a.tags || []).join(' '), catName(a.category), a.format].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderAssets() {
+    var list = assets.filter(assetMatches);
+    $('assetGrid').innerHTML = list.map(function (a) {
+      var tags = (a.tags || []).slice(0, 3).map(function (x) { return '<span class="badge">' + esc(x) + '</span>'; }).join('');
+      return '<article class="asset-card" data-open-kind="asset" data-open-id="' + esc(a.id) + '" tabindex="0">' +
+        '<div class="asset-preview">' + svgFor(a) + '</div>' +
+        '<div class="asset-card-body"><div class="asset-badges"><span class="badge ' + esc(a.format) + '">' + esc(String(a.format).toUpperCase()) + '</span><span class="badge cat">' + esc(catName(a.category)) + '</span>' + tags + '</div>' +
+        '<h3>' + esc(a.name) + '</h3><p class="asset-desc">' + esc(a.description) + '</p>' +
+        '<div class="asset-foot"><span class="asset-style">' + esc(a.styleName) + '</span><button class="fav-btn' + (isFav('asset', a.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
+        '<div class="asset-actions"><button class="btn btn-outline" data-action="copy-asset" data-id="' + esc(a.id) + '">复制提示词</button><button class="btn btn-dark" data-action="open" data-kind="asset" data-id="' + esc(a.id) + '">看大图</button></div></div></article>';
+    }).join('');
+    $('assetEmpty').hidden = list.length > 0;
+    $('assetFavToggle').classList.toggle('is-on', state.assetFavOnly);
+    $('assetFavToggle').textContent = state.assetFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
+  }
+  function prefMatches(p) {
+    if (state.prefFavOnly && !isFav('pref', p.id)) return false;
+    var q = state.prefQuery.trim().toLowerCase(); if (!q) return true;
+    var hay = [p.title, p.rule, p.category, p.scope, p.stylePackName].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderPrefs() {
+    var list = prefs.filter(prefMatches);
+    $('prefGrid').innerHTML = list.map(function (p) {
+      return '<article class="pref-card"><div class="pref-top"><span class="pref-scope ' + (p.scope === 'style' ? 'style' : '') + '">' + (p.scope === 'style' ? '风格专属' : '全局习惯') + '</span><button class="fav-btn' + (isFav('pref', p.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="pref" data-id="' + esc(p.id) + '">' + (isFav('pref', p.id) ? '♥ 已藏' : '♡ 收藏') + '</button></div>' +
+        '<h3>' + esc(p.title) + '</h3><p class="pref-rule">' + esc(p.rule) + '</p>' +
+        '<div class="pref-foot"><span class="pref-cat">' + esc(p.category) + (p.stylePackName ? ' · ' + esc(p.stylePackName) : '') + '</span><div class="pref-actions"><button class="btn btn-outline btn-xs" data-action="copy-pref" data-id="' + esc(p.id) + '">复制</button></div></div></article>';
+    }).join('');
+    $('prefEmpty').hidden = list.length > 0;
+    $('prefFavToggle').classList.toggle('is-on', state.prefFavOnly);
+    $('prefFavToggle').textContent = state.prefFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
+  }
+  function getFavItems() {
+    var out = { styles: [], assets: [], prefs: [] };
+    styles.forEach(function (s) { if (isFav('style', s.id)) out.styles.push(s); });
+    assets.forEach(function (a) { if (isFav('asset', a.id)) out.assets.push(a); });
+    prefs.forEach(function (p) { if (isFav('pref', p.id)) out.prefs.push(p); });
+    return out;
+  }
+  function buildBundlePrompt() {
+    var fav = getFavItems();
+    var idx = (meta.pagesBase || '') + '/INDEX.md';
+    var lines = [];
+    if (!fav.styles.length && !fav.assets.length && !fav.prefs.length) {
+      lines.push('以后帮我制作口播视频、字幕、信息卡、封面或分镜时，请优先从《陆零伍动效工坊 · 视觉参考库》中选择风格、视觉积木与导演偏好。');
+      lines.push('在线给 AI 的总表：' + idx);
+      lines.push('默认先从以下自有风格中选择最适合内容的一套：' + styles.map(function (s) { return s.name; }).join('、') + '。');
+      lines.push('必须保持所选风格的色板、字体、材质、动效手感与避坑红线；不要混用互相冲突的风格。');
+    } else {
+      lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的偏好。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用这些风格、视觉积木与导演规则：');
+      if (fav.styles.length) { lines.push('\n【收藏风格】'); fav.styles.forEach(function (s, i) { lines.push('\n' + (i + 1) + '. ' + stylePrompt(s)); }); }
+      if (fav.assets.length) { lines.push('\n【收藏视觉积木】'); fav.assets.forEach(function (a) { lines.push('- ' + a.name + '｜' + a.styleName + '｜' + catName(a.category) + '｜' + (a.tags || []).join('、') + '｜' + a.description); }); }
+      if (fav.prefs.length) { lines.push('\n【导演偏好】'); fav.prefs.forEach(function (p) { lines.push('- ' + prefPrompt(p)); }); }
+      lines.push('\n完整在线总表：' + idx);
+      lines.push('如果收藏内容没有覆盖某个新场景，请从在线总表的 8 套自有风格中补充选择，不要凭空发明冲突风格。');
+    }
+    return lines.join('\n');
+  }
+  function buildSystemPrompt() {
+    var idx = (meta.pagesBase || '') + '/INDEX.md';
+    return [
+      '以后帮我制作口播视频、字幕、封面、信息卡或分镜时，请严格从《陆零伍动效工坊 · 视觉参考库》中选择视觉风格与积木。',
+      '在线总表：' + idx,
+      '工作原则：',
+      '1. 先根据内容主题、受众和情绪选择最匹配的一套风格，不要混搭冲突风格。',
+      '2. 遵守该风格的色板、字体、材质、动效手感与避坑红线。',
+      '3. 优先复用我收藏的风格、积木和导演偏好；没有同类积木时，按风格规范重建，不要改变视觉 DNA。',
+      '4. 画面必须服务口播信息层级：开头抓注意、过程讲清楚、结尾有行动引导。',
+      '5. 输出前检查：文字不溢出、不遮挡人脸、不超出安全区、字幕可读、节奏不拖沓。'
+    ].join('\n');
+  }
+  function selectedPromptStyle() {
+    var id = $('promptStyle') && $('promptStyle').value;
+    if (id && styleById[id]) return styleById[id];
+    var fav = getFavItems();
+    return fav.styles[0] || styles[0];
+  }
+  function favoriteBlock() {
+    var fav = getFavItems(); var lines = [];
+    if (fav.styles.length) lines.push('优先风格：' + fav.styles.map(function (s) { return s.name; }).join('、'));
+    if (fav.assets.length) lines.push('优先积木：' + fav.assets.map(function (a) { return a.name; }).join('、'));
+    if (fav.prefs.length) lines.push('导演偏好：\n' + fav.prefs.map(function (p) { return '- ' + prefPrompt(p); }).join('\n'));
+    return lines.join('\n');
+  }
+  function buildStyleExtractPrompt() {
+    var img = $('promptImageDesc').value.trim() || '（我会上传一张参考图，请根据图片真实内容提取）';
+    return [
+      '你是一位顶级动态视觉导演与前端设计系统专家。请分析我提供的参考图，并把它提炼成一套可以交给 AI 制作口播视频的视觉风格包。',
+      '',
+      '参考图描述：' + img,
+      '',
+      '请只输出一个合法 JSON 对象，不要输出 JSON 以外的解释，结构如下：',
+      '{',
+      '  "name": "风格名称",',
+      '  "tagline": "一句话气质：底色质感 × 主次撞色 × 核心标志特征",',
+      '  "moodTags": ["标签1", "标签2", "标签3"],',
+      '  "family": "风格分类",',
+      '  "colors": {"canvasBg":"#...","canvasPanel":"#...","canvasText":"#...","canvasMuted":"#...","cardBg":"#...","cardBgAlt":"#...","cardText":"#...","cardMuted":"#...","ink":"#...","accentPrimary":"#...","accentSecondary":"#...","accentText":"#...","highlightBg":"rgba(...)","shadowColor":"#...","subtitleFill":"#...","subtitleStroke":"#..."},',
+      '  "typography": {"display":"...","body":"...","mono":"...","note":"..."},',
+      '  "surface": {"strokeWidth":2,"radius":16,"grain":0.02,"shadowStyle":"hard|soft|none","patternStyle":"grid|dots|none"},',
+      '  "motion": {"speed":1,"springBounce":0.8,"focusDimOpacity":0.3,"cameraZoom":1.05,"feelNote":"动效手感与节奏"},',
+      '  "dna": {"avoid":["2~4 条绝对不要出现的视觉雷区"],"sfxStyle":"适配的音效气质"},',
+      '  "kitAssets": [{"name":"配套视觉积木","category":"card|title|sticker|icon|transition|bg","format":"svg|tsx","tags":["标签"],"description":"何时使用、长什么样"}]',
+      '}',
+      '',
+      '要求：',
+      '1. 颜色必须从参考图真实取色，不要套用廉价霓虹渐变。',
+      '2. 至少给出 3 个配套视觉积木建议，覆盖开场、信息卡、强调/转场。',
+      '3. 风格只定“灵魂与边界”，不要把画面坐标写死，给后续导演留出构图创意。',
+      '4. 如果参考图信息不足，请做保守推断，并在 feelNote 中说明。'
+    ].join('\n');
+  }
+  function buildStoryboardPrompt() {
+    var topic = $('promptTopic').value.trim();
+    var st = selectedPromptStyle(); var ratio = $('promptRatio').value; var dur = $('promptDuration').value;
+    var audience = $('promptAudience').value.trim() || '短视频新手，喜欢口语化、直接、有节奏的表达';
+    var voice = $('promptVoice').value;
+    return [
+      '你是一位擅长短视频口播的导演、文案策划和分镜设计师。请根据下面的主题/文案，输出一套可以直接进入 Remotion 制作的口播分镜方案。',
+      '',
+      '主题或原始文案：' + topic,
+      '目标画幅：' + ratio,
+      '目标时长：约 ' + dur + ' 秒',
+      '目标受众与语气：' + audience,
+      '建议配音音色：' + voice,
+      '首选视觉风格：\n' + stylePrompt(st),
+      favoriteBlock() ? '\n我的收藏偏好：\n' + favoriteBlock() : '',
+      '在线参考库总表：' + (meta.pagesBase || '') + '/INDEX.md',
+      '',
+      '请输出以下内容：',
+      '1. 优化后的口播文案：短句、口语、有钩子、有节奏、有明确结尾引导。',
+      '2. 分镜 JSON 数组，每个镜头字段：{"id":1,"startSec":0,"endSec":3.5,"narration":"这一句口播","subtitle":"上屏字幕","sceneType":"hook|point|list|number|compare|process|quote|demo|cta","layout":"画面布局","onScreenText":["画面大字"],"visual":"画面与动效描述","motion":"动效节奏","sfx":"音效提示","assets":["引用的积木名称或新组件名称"]}。',
+      '3. 风格一致性检查：色板、字体、材质、动效、避坑红线是否遵守。',
+      '4. 制作风险提示：哪些镜头需要额外素材、图表或数据核对。',
+      '',
+      '硬性要求：',
+      '- 镜头必须跟着口播信息走，不要为了动效打断理解。',
+      '- 每 3~6 秒给一次视觉变化，但不要无意义地堆动画。',
+      '- 文字必须能在手机竖屏/横屏安全区内读清；不遮挡人物脸部。',
+      '- 数据、年份、比例、来源必须来自我给的内容；缺失时明确标注“待确认”，不要编造。',
+      '- 如果没有合适的现成积木，请描述需要新建的组件，但仍要遵守所选风格。'
+    ].filter(Boolean).join('\n');
+  }
+  function buildVideoPrompt() {
+    var topic = $('promptTopic').value.trim();
+    var img = $('promptImageDesc').value.trim() || '（图片阶段接入后，此处会由参考图自动解析风格 DNA）';
+    var st = selectedPromptStyle(); var ratio = $('promptRatio').value; var dur = $('promptDuration').value;
+    var audience = $('promptAudience').value.trim() || '短视频新手，喜欢口语化、直接、有节奏的表达';
+    var voice = $('promptVoice').value;
+    return [
+      '你是一位“短视频导演 + Remotion 工程师 + 视觉质检员”。请把我给的一张参考图和一句话主题，做成一条可以直接渲染的纯动效口播视频方案。',
+      '',
+      '【输入】',
+      '主题或口播文案：' + topic,
+      '参考图描述：' + img,
+      '画幅：' + ratio + '｜目标时长：约 ' + dur + ' 秒',
+      '受众与语气：' + audience + '｜配音音色：' + voice,
+      '',
+      '【首选视觉风格】',
+      stylePrompt(st),
+      favoriteBlock() ? '\n【我的收藏偏好】\n' + favoriteBlock() : '',
+      '',
+      '【工作步骤】',
+      '1. 视觉解析：从参考图提炼风格 DNA；如果参考图与首选风格冲突，以参考图为主，并说明调整。',
+      '2. 口播文案：把我的一句话扩写成 ' + dur + ' 秒左右的口播稿；如果我已经给了完整文案，则只做断句和节奏优化，不改变事实。',
+      '3. 分镜编排：拆成 6~12 个镜头，每个镜头必须对应一句口播；镜头类型包括 hook / point / list / number / compare / process / quote / demo / cta。',
+      '4. 视觉积木选择：优先使用我收藏的积木和参考库中同风格积木；没有合适积木时，按风格 DNA 新建组件。',
+      '5. 配音与字幕：按分镜输出 TTS 台词、语速、停顿和上屏字幕；TTS 文本与字幕文本分开，数字读法和屏幕显示分别处理。',
+      '6. Remotion 实施：给出每个镜头的组件结构、时间轴、转场、音效和渲染注意事项。若你具备代码执行能力，请直接生成可运行的 Remotion 工程；否则先输出完整分镜与代码骨架。',
+      '7. 自动质检：检查文字溢出、遮挡、安全区、错字、数据口径、音画不同步、风格冲突。',
+      '',
+      '【必须输出的结构】',
+      'A. 口播文案（带段落和预计时长）',
+      'B. 风格解析摘要（色板、字体、材质、动效手感、避坑）',
+      'C. 分镜 JSON 数组：字段包含 id,startSec,endSec,narration,subtitle,ttsText,sceneType,layout,onScreenText,visual,motion,sfx,assets',
+      'D. 组件实施清单：复用哪些积木、新建哪些组件、每个组件负责哪一秒',
+      'E. 质检清单与待确认项',
+      '',
+      '【硬性红线】',
+      '- 严格保持所选风格，不要把不同风格的配色、字体、圆角和动效混在一起。',
+      '- 字幕和重点大字必须可读，不能压住人脸、不能超出画幅安全区。',
+      '- 数据、年份、比例、专有名词必须来自我的输入；不确定的内容标注“待确认”。',
+      '- 动效服务信息，不为炫技堆动画；转场必须跟随语义变化。',
+      '- 如果使用参考库中的积木，只能按公开预览与描述重建同类组件，不要假装拿到了未公开源码。',
+      '- 在线总表：' + (meta.pagesBase || '') + '/INDEX.md'
+    ].filter(Boolean).join('\n');
+  }
+  function generatePrompt() {
+    var mode = $('promptMode').value;
+    if (mode !== 'style' && !$('promptTopic').value.trim()) { toast('先填一下主题或口播文案'); $('promptTopic').focus(); return; }
+    var text = mode === 'style' ? buildStyleExtractPrompt() : mode === 'storyboard' ? buildStoryboardPrompt() : buildVideoPrompt();
+    state.lastPrompt = text; $('promptPreview').textContent = text;
+    if (mode !== 'style' && !$('promptImageDesc').value.trim()) toast('提示词已生成；补充参考图描述会更准确');
+  }
+  function renderPromptStyleSelect() {
+    var sel = $('promptStyle'); if (!sel) return;
+    var current = sel.value;
+    sel.innerHTML = '<option value="">自动：优先使用我收藏的第一套风格</option>' + styles.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
+    if (current && styleById[current]) sel.value = current;
+  }
+  function openDetail(kind, id) {
+    var body = $('detailBody');
+    if (kind === 'style') {
+      var s = styleById[id]; if (!s) return;
+      var c = s.colors || {}, t = s.typography || {}, su = s.surface || {}, m = s.motion || {};
+      var related = assets.filter(function (a) { return a.styleId === s.id; });
+      body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">STYLE PACK / ' + esc(s.family) + '</span><h2>' + esc(s.name) + '</h2><p class="dialog-lead">' + esc(s.tagline) + '</p>' +
+        '<div class="detail-style-mini">' + styleMini(s) + '</div>' +
+        '<div class="detail-grid"><div class="token-box"><b>色板</b>画布 ' + esc(c.canvasBg) + '<br>卡片 ' + esc(c.cardBg) + '<br>墨线 ' + esc(c.ink) + '<br>主强调 ' + esc(c.accentPrimary) + '<br>次强调 ' + esc(c.accentSecondary) + '</div>' +
+        '<div class="token-box"><b>字体与表面</b>标题：' + esc(t.display) + '<br>正文：' + esc(t.body) + '<br>描边 ' + esc(su.strokeWidth) + 'px · 圆角 ' + esc(su.radius) + 'px<br>阴影 ' + esc(su.shadowStyle) + ' · 底纹 ' + esc(su.patternStyle) + '</div></div>' +
+        '<h3>动效手感</h3><p class="dialog-lead">' + esc(m.feelNote || '—') + '</p>' +
+        '<h3>避坑红线</h3><ul class="avoid-list">' + (s.dna && s.dna.avoid || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<h3>配套视觉积木（' + related.length + '）</h3><p class="dialog-lead">' + (related.length ? related.map(function (a) { return esc(a.name); }).join('、') : '这套风格暂无公开积木，可作为基础风格提示词使用。') + '</p>' +
+        '<h3>可直接交给 AI 的风格提示词</h3><div class="detail-prompt">' + esc(stylePrompt(s)) + '</div>' +
+        '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-style" data-id="' + esc(s.id) + '">复制风格提示词</button><button class="btn btn-outline" data-action="fav" data-kind="style" data-id="' + esc(s.id) + '">' + (isFav('style', s.id) ? '♥ 已收藏' : '♡ 收藏风格') + '</button></div></div>';
+    } else if (kind === 'asset') {
+      var a = assetById[id]; if (!a) return;
+      body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">KIT ASSET / ' + esc(a.format.toUpperCase()) + '</span><h2>' + esc(a.name) + '</h2><p class="dialog-lead">' + esc(a.description) + '</p><div class="detail-preview">' + svgFor(a) + '</div>' +
+        '<div class="detail-grid"><div class="token-box"><b>所属风格</b>' + esc(a.styleName) + '</div><div class="token-box"><b>分类与格式</b>' + esc(catName(a.category)) + ' · ' + esc(String(a.format).toUpperCase()) + '</div></div>' +
+        '<h3>标签</h3><p class="dialog-lead">' + ((a.tags || []).map(function (x) { return '#' + esc(x); }).join('　') || '—') + '</p>' +
+        '<h3>可直接交给 AI 的积木提示词</h3><div class="detail-prompt">' + esc(assetPrompt(a)) + '</div>' +
+        '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-asset" data-id="' + esc(a.id) + '">复制积木提示词</button><button class="btn btn-outline" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已收藏' : '♡ 收藏积木') + '</button></div></div>';
+    }
+    if (!$('detailDialog').open) $('detailDialog').showModal();
+  }
+  function openFavorites() {
+    var fav = getFavItems(); var body = $('detailBody');
+    var total = fav.styles.length + fav.assets.length + fav.prefs.length;
+    var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格、积木和导演偏好打包成结构化提示词。</p>';
+    if (!total) html += '<div class="empty">还没有收藏。先去风格库点几个 ♡ 吧。</div>';
+    if (fav.styles.length) html += '<h3>风格（' + fav.styles.length + '）</h3><ul class="avoid-list">' + fav.styles.map(function (s) { return '<li><b>' + esc(s.name) + '</b> — ' + esc(s.tagline) + '</li>'; }).join('') + '</ul>';
+    if (fav.assets.length) html += '<h3>视觉积木（' + fav.assets.length + '）</h3><ul class="avoid-list">' + fav.assets.map(function (a) { return '<li><b>' + esc(a.name) + '</b> — ' + esc(a.styleName) + '</li>'; }).join('') + '</ul>';
+    if (fav.prefs.length) html += '<h3>导演偏好（' + fav.prefs.length + '）</h3><ul class="avoid-list">' + fav.prefs.map(function (p) { return '<li><b>' + esc(p.title) + '</b> — ' + esc(p.rule) + '</li>'; }).join('') + '</ul>';
+    html += '<div class="dialog-actions"><button class="btn btn-primary" id="favDialogCopyBtn">复制收藏给 AI</button><button class="btn btn-outline" id="favDialogClearBtn">清空收藏</button></div></div>';
+    body.innerHTML = html;
+    $('detailDialog').showModal();
+    var copyBtn = $('favDialogCopyBtn'); if (copyBtn) copyBtn.onclick = function () { copyText(buildBundlePrompt(), '已复制收藏偏好给 AI'); };
+    var clearBtn = $('favDialogClearBtn'); if (clearBtn) clearBtn.onclick = function () { state.favs.clear(); saveFavs(); renderAll(); $('detailDialog').close(); toast('已清空收藏'); };
+  }
+  function renderAll() {
+    var fav = getFavItems(); var total = fav.styles.length + fav.assets.length + fav.prefs.length;
+    $('favCount').textContent = total;
+    renderStyleFamilies(); renderStyles(); renderAssetStyleChips(); renderAssets(); renderPrefs(); renderPromptStyleSelect();
+    if ($('promptPreview').textContent && $('promptPreview').textContent.indexOf('在左侧填写') === 0) { /* keep placeholder */ }
+  }
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === tab); });
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === tab); });
+    var panel = $('panel-' + tab); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.addEventListener('click', function (ev) {
+    var tabBtn = ev.target.closest('[data-tab]');
+    if (tabBtn) { switchTab(tabBtn.getAttribute('data-tab')); return; }
+    var action = ev.target.closest('[data-action]');
+    if (action) {
+      var kind = action.getAttribute('data-kind'), id = action.getAttribute('data-id'), act = action.getAttribute('data-action');
+      if (act === 'fav') { toggleFav(kind, id); if ($('detailDialog').open) openDetail(kind, id); return; }
+      if (act === 'copy-style') { var s = styleById[id]; if (s) copyText(stylePrompt(s), '已复制「' + s.name + '」风格提示词'); return; }
+      if (act === 'copy-asset') { var a = assetById[id]; if (a) copyText(assetPrompt(a), '已复制「' + a.name + '」积木提示词'); return; }
+      if (act === 'copy-pref') { var p = prefs.filter(function (x) { return x.id === id; })[0]; if (p) copyText(prefPrompt(p), '已复制导演偏好'); return; }
+      if (act === 'open') { openDetail(kind, id); return; }
+    }
+    var openCard = ev.target.closest('[data-open-kind]');
+    if (openCard) { openDetail(openCard.getAttribute('data-open-kind'), openCard.getAttribute('data-open-id')); return; }
+    var fam = ev.target.closest('[data-family]'); if (fam) { state.styleFamily = fam.getAttribute('data-family'); renderStyles(); return; }
+    var ast = ev.target.closest('[data-asset-style]'); if (ast) { state.assetStyle = ast.getAttribute('data-asset-style'); renderAssets(); return; }
+    var acat = ev.target.closest('[data-asset-cat]'); if (acat) { state.assetCategory = acat.getAttribute('data-asset-cat'); renderAssets(); return; }
+    if (ev.target === $('detailDialog')) $('detailDialog').close();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('detailDialog').open) $('detailDialog').close();
+    if (ev.key === 'Enter') { var card = ev.target.closest && ev.target.closest('[data-open-kind]'); if (card && ev.target === card) openDetail(card.getAttribute('data-open-kind'), card.getAttribute('data-open-id')); }
+  });
+  $('dialogClose').onclick = function () { $('detailDialog').close(); };
+  $('styleSearch').oninput = function () { state.styleQuery = this.value; renderStyles(); };
+  $('assetSearch').oninput = function () { state.assetQuery = this.value; renderAssets(); };
+  $('prefSearch').oninput = function () { state.prefQuery = this.value; renderPrefs(); };
+  $('styleFavToggle').onclick = function () { state.styleFavOnly = !state.styleFavOnly; renderStyles(); };
+  $('assetFavToggle').onclick = function () { state.assetFavOnly = !state.assetFavOnly; renderAssets(); };
+  $('prefFavToggle').onclick = function () { state.prefFavOnly = !state.prefFavOnly; renderPrefs(); };
+  $('favOpenBtn').onclick = openFavorites;
+  $('copyBundleBtn').onclick = function () { copyText(buildBundlePrompt(), getFavItems().styles.length + getFavItems().assets.length + getFavItems().prefs.length ? '已复制收藏偏好给 AI' : '已复制参考库通用接入指令'); };
+  $('copySystemPromptBtn').onclick = function () { copyText(buildSystemPrompt(), '已复制长期 AI 指令'); };
+  $('generatePromptBtn').onclick = generatePrompt;
+  $('copyPromptBtn').onclick = function () { if (!state.lastPrompt) generatePrompt(); copyText(state.lastPrompt || $('promptPreview').textContent, '已复制当前提示词'); };
+  $('clearPromptBtn').onclick = function () { state.lastPrompt = ''; $('promptPreview').textContent = '在左侧填写内容，然后点击「生成提示词」。'; };
+  $('promptMode').onchange = function () { if (state.lastPrompt) generatePrompt(); };
+  $('footerYear').textContent = '© ' + new Date().getFullYear() + ' 陆零伍动效工坊';
+  $('navStyleCount').textContent = styles.length; $('navAssetCount').textContent = assets.length; $('navPrefCount').textContent = prefs.length;
+  $('metricStyles').textContent = styles.length; $('metricAssets').textContent = assets.length; $('metricPrefs').textContent = prefs.length;
+  renderAll();
+  try { var initTab = new URLSearchParams(location.search).get('tab'); if (initTab && document.getElementById('panel-' + initTab)) { document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === initTab); }); document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === initTab); }); } } catch (e) {}
+  try { if (new URLSearchParams(location.search).get('debug') === '1') { var dbg=[]; document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect(); if(r.right>window.innerWidth+1 && r.width>0) dbg.push({tag:el.tagName,cls:el.className&&String(el.className).slice(0,40),id:el.id||'',right:Math.round(r.right),w:Math.round(r.width)});}); document.body.setAttribute('data-debug',JSON.stringify({innerWidth:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:dbg.slice(0,30)})); } } catch(e) {}
+  try { var demoParams = new URLSearchParams(location.search); if (demoParams.get('demo') === '1') { $('promptMode').value = 'video'; $('promptTopic').value = '给新手讲清楚：AI 剪辑已经进化到什么程度了。'; $('promptImageDesc').value = '暖黑底、琥珀金、宋体编辑部、极细线框、底部方格进度条，整体克制高级。'; $('promptAudience').value = '新手创作者，口语、直接、有节奏'; $('promptDuration').value = '60'; $('promptStyle').value = 'custom-obsidian-amber-editorial'; generatePrompt(); } } catch (e) {}
+})();
