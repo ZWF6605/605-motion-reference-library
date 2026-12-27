@@ -12,12 +12,14 @@
 ## 当前公开内容
 
 - **8 套自有风格**：Risograph 双色杂志、瑞士工业白板、克莱因 OS、卡通讲解 · 阳光漫威、酷炫科技 · 金属星轨、绯红金墨贺岁、纸面透视 · 松石朱砂刊、暗室琥珀刊
-- **46 件视觉积木参考**：30 个 Remotion TSX 组件视觉参考 + 16 个可一键复制 SVG 代码的矢量参考
+- **50 件视觉积木参考**：30 个 Remotion TSX 组件视觉参考 + 20 个可一键复制 SVG 代码的矢量参考（已补齐 `04 · Risograph` 与 `06 · 瑞士工业白板` 配套积木）
+- **240 个实时播放的标准动效**：源自 [Motion Prompt](https://github.com/showheyohtaki/motion-prompt)（MIT © 2026 Shohei Ohtaki），涵盖动态图形、镜头转场、UI 与网页、图解图表、摄影与画风，点击即可复制英文标准名与精确参数
+- **37 条可试听 CC0 音效**：涵盖马克笔、铅笔、翻页、揉纸、盖章、撕胶带、撕纸、拔笔帽 8 大类，全部来自 Freesound（CC0 1.0），逐条来源见 `assets/sfx/SOURCES.md`
 - **提示词工坊**：支持三种模式
   1. 一张图 + 一句话 → 动效包装方案
   2. 参考图 → 风格包 JSON
   3. 主题/文案 → 动效分镜方案
-- **效率与交互**：支持 `/` 快捷搜索、详情弹窗 `← / →` 翻页、动效演示重播、收藏打包给 AI
+- **效率与交互**：支持 `/` 快捷搜索、详情弹窗 `← / →` 翻页、动效暂停/重播、音效即点即听、收藏打包给 AI
 
 ## 怎么用
 
@@ -46,8 +48,15 @@ npx serve .
 │   ├── app.js          # 筛选、收藏、弹窗、提示词生成
 │   └── styles.css      # 页面样式
 ├── data/
-│   ├── library.js      # 网页直接加载的数据包
-│   └── library.json    # 结构化数据
+│   ├── library.js      # 网页直接加载的自有风格与积木数据包
+│   ├── library.json    # 结构化数据
+│   ├── motions.js      # 240 个实时动效目录（Motion Prompt MIT）
+│   └── sfx.js          # 37 条试听音效索引（Freesound CC0）
+├── vendor/
+│   └── motion-prompt/  # MIT 许可实时动效引擎与 10 套动画包
+├── assets/
+│   ├── sfx/            # 37 条 CC0 纸笔动作 WAV 与 SOURCES.md
+│   └── promo/          # 使用引导长图与分享卡
 ├── INDEX.md            # 给 AI 读取的在线总表
 ├── llms.txt            # 给 AI 直连的精简入口与规范
 ├── README.md
@@ -70,9 +79,11 @@ npx serve .
 - **图片阶段**：参考图上传 → 视觉模型提取风格 DNA → 自动生成/匹配 StylePack → 选择积木 → 生成动效分镜
 - **动效编排阶段**：主题/文案 → 动效分镜 → 素材匹配 → Remotion 动效工程 → 自动质检 → MP4
 
-## 版权与使用说明
+## 版权与授权说明
 
-本仓库用于公开展示陆零伍动效工坊的视觉参考与提示词能力：其中的**提示词、风格规范与公开 SVG 预览可用于个人及团队的 AI 创作工作流**。内部 Remotion TSX 源码不在公开范围内；未经许可，请勿将本仓库内容整体打包再分发、转售或用于批量训练。
+- 自有风格、提示词规范与公开 SVG 预览可用于个人及团队的 AI 创作工作流；内部 Remotion TSX 源码不在公开范围内。
+- 实时动效动画与规格源自 [Motion Prompt](https://github.com/showheyohtaki/motion-prompt)，采用 **MIT License © 2026 Shohei Ohtaki**，授权全文见 [vendor/motion-prompt/LICENSE](vendor/motion-prompt/LICENSE)。
+- 37 条纸笔与动作音效全部来自 Freesound，采用 **CC0 1.0 公共领域许可**（可商用免署名），逐条来源见 [assets/sfx/SOURCES.md](assets/sfx/SOURCES.md)。
 
 ## 宣传物料
 

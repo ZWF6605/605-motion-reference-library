@@ -14,8 +14,10 @@
 ## 内容规模
 
 - **8 套自有风格**：完整色板、字体、表面质感、动效手感与避坑红线。
-- **46 件视觉积木**：30 个 Remotion TSX 动效参考 + 16 个可复制 SVG 矢量参考。
-  - 按类别：卡片 24 · 贴纸 8 · 标题 5 · 图标 4 · 转场 3 · 背景 2。
+- **50 件视觉积木**：30 个 Remotion TSX 动效参考 + 20 个可复制 SVG 矢量参考（含 `04 · Risograph` 与 `06 · 瑞士工业白板` 各 2 件新补积木）。
+  - 按类别：卡片 26 · 贴纸 9 · 标题 6 · 图标 4 · 转场 3 · 背景 2。
+- **240 个实时标准动效**（源自 Motion Prompt · MIT © 2026 Shohei Ohtaki）：动态图形 48 · 镜头转场 48 · UI 与网页 72 · 图解图表 24 · 摄影与画风 48；索引见 `data/motions.js`。
+- **37 条可试听 CC0 音效**（源自 Freesound · CC0 1.0）：`marker` 马克笔、`pencil` 铅笔、`paper` 翻页、`crumple` 揉纸、`stamp` 盖章、`tape` 撕胶带、`tear` 撕纸、`cap` 拔笔帽；索引见 `data/sfx.js` 与 `assets/sfx/SOURCES.md`。
 - **3 种提示词模式**：一张图 + 一句话 → 动效包装方案 / 参考图 → 风格包 JSON / 主题或文案 → 口播分镜方案。
 
 ## AI 执行规范
@@ -34,8 +36,8 @@
 
 | 代号 | ID | 风格名称 | 分类 | 核心色（画布 / 卡片 / 主强调 / 次强调） | 动效手感 | 积木数 | 核心避坑红线 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `04 · RISO` | `preset-riso-zine` | 04 · Risograph 双色杂志（孔版印刷风） | 复古印刷 | `#EFEBE2` / `#FBF8F1` / `#24589C` / `#D9543E` | 滚筒套印的干脆咔嗒感，弹性鲜明、节拍感强 | 0 | 禁用纯黑 `#000000`（改用深普鲁士蓝 `#1A2D52`）；只保蓝/陶红双主色 |
-| `06 · BRAUN` | `preset-swiss-braun` | 06 · 瑞士工业白板（博朗手绘批注风） | 版式设计 | `#ECEEEB` / `#FFFFFF` / `#2D5275` / `#D84730` | 博朗工业旋钮般的精准阻尼感，干净不花哨 | 0 | 禁用花哨渐变与重阴影；不超过 2 个强调色 |
+| `04 · RISO` | `preset-riso-zine` | 04 · Risograph 双色杂志（孔版印刷风） | 复古印刷 | `#EFEBE2` / `#FBF8F1` / `#24589C` / `#D9543E` | 滚筒套印的干脆咔嗒感，弹性鲜明、节拍感强 | 2 | 禁用纯黑 `#000000`（改用深普鲁士蓝 `#1A2D52`）；只保蓝/陶红双主色 |
+| `06 · BRAUN` | `preset-swiss-braun` | 06 · 瑞士工业白板（博朗手绘批注风） | 版式设计 | `#ECEEEB` / `#FFFFFF` / `#2D5275` / `#D84730` | 博朗工业旋钮般的精准阻尼感，干净不花哨 | 2 | 禁用花哨渐变与重阴影；不超过 2 个强调色 |
 | `07 · KLEIN` | `preset-klein-os-128bpm` | 07 · 克莱因 OS（FIH/2026 瑞士 128 BPM） | 复古科技 | `#F2F2EE` / `#F2F2EE` / `#0022FF` / `#0A0A0A` | 活点阵微动 + 128 BPM 强节拍卡点瞬切 + 弹窗硬朗砸落 | 17 | 严禁圆角软萌卡片（0px 直角）；严禁柔和模糊阴影（10px 纯黑硬偏移阴影） |
 | `SUNNY` | `custom-139f5363` | 卡通讲解 · 阳光漫威风 | 趣味活泼 | `#F8F4E8` / `#FFFFFF` / `#FACC15` / `#EF5A42` | 卡通弹簧节奏，硬黑阴影弹跳落位，荧光笔刷出 | 4 | 严禁赛博霓虹或高模糊毛玻璃；保持 3px 纯黑描边与硬阴影 |
 | `ORBIT` | `custom-508097ba` | 酷炫科技 · 金属星轨风 | 暗场科技 | `#060911` / `#0F1420` / `#EAB308` / `#38BDF8` | 精密克制的科技遥测节奏，高阻尼微浮起 | 4 | 严禁纯白背景或廉价紫粉霓虹；坚持 1~1.5px 冷钛灰细框 |
@@ -43,8 +45,10 @@
 | `PAPER` | `custom-7dd701a0` | 纸面透视 · 松石朱砂刊 | 版式设计 | `#F4F1EA` / `#FBF9F4` / `#1F8A64` / `#D95B4E` | 纸面微斜光影配合高阻尼顺滑入场 | 4 | 严禁暗黑死黑底色、霓虹渐变或粗硬黑描边 |
 | `08 · AMBER` | `custom-obsidian-amber-editorial` | 08 · 暗室琥珀刊（Editorial 宋体简报） | 暗场科技 | `#0E0B08` / `#15110C` / `#D89B3C` / `#D4523A` | 沉稳克制编辑部叙事，2px 线框顺滑绘出 | 14 | 严禁纯白底与死黑 `#000000`；字幕无厚底框纯宋体居中；大圆角卡片 |
 
-## 46 件视觉积木分布概览
+## 50 件视觉积木分布概览
 
+- **04 · Risograph 双色杂志（2 件）**：孔版双色叠印刊头（SVG）、双版套印数据要点卡（SVG）
+- **06 · 瑞士工业白板（2 件）**：博朗红批注指示徽章（SVG）、极简网格步骤清单卡（SVG）
 - **07 · 克莱因 OS（17 件）**：`SparkSprintTracker`、`ChaosToOrderDiagnostics`、`LiveBroadcastDualDesk`、`SoftKleinTransitions`、`BeforeAfterSlider`、`LiveUiZoomViewport`、`DesktopDocLauncher`、`PixelCursorIcon`（SVG）、`MultiToOneTopology`、`PaperPenGrader`、`HardwarePortholePip`、`TelemetryBadge`（SVG）、`HardCutFlash`、`SpotlightPasslist`、`LivingDotsBg`、`KleinStamp`、`OsWindow`
 - **08 · 暗室琥珀刊（14 件）**：`LinearExtremePolylineCard`、`LayeredRatioBarCard`、`DualAnchorKpiRow`、`OpeningArchiveEnvelope`、`SemiArcAuditGauge`、`LockGateRow`、`DistributionCaliperRuler`、`EditorialLineTransition`、`QuotaRingBranchCard`、`EditorialDoubleStamp`（SVG）、`WireframeSheetCard`、`SquareStepperHud`、`AmberTimelineRow`、`ObsidianEditorialBg`
 - **卡通讲解 · 阳光漫威风（4 件）**：牵引线圆角标签卡片、珊瑚红斜角漫画贴纸（SVG）、卡通黄顶栏硬阴影窗口（SVG）、阳光黄荧光笔高亮标题卡（SVG）

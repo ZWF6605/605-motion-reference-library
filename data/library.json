@@ -9,9 +9,11 @@
     "repoUrl": "https://github.com/ZWF6605/605-motion-reference-library",
     "counts": {
       "styles": 8,
-      "assets": 46,
+      "assets": 50,
       "tsx": 30,
-      "svg": 16
+      "svg": 20,
+      "motions": 240,
+      "sfx": 37
     },
     "note": "公开版仅收录自有风格、动效积木、视觉预览与提示词，不包含个人项目数据、封面或第三方未核验授权素材。"
   },
@@ -1325,6 +1327,70 @@
       ],
       "description": "暖黑炭金底色 #0E0B08 + 中心缓慢呼吸的径向暖棕光晕 + 顶部极淡几何括号暗纹，可选左上角眉标与宋体章节大标题。",
       "previewSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 160\">\n  <defs>\n    <radialGradient id=\"amberGlow\" cx=\"52%\" cy=\"46%\" r=\"58%\">\n      <stop offset=\"0%\" stop-color=\"#271D12\"/>\n      <stop offset=\"100%\" stop-color=\"#0E0B08\"/>\n    </radialGradient>\n  </defs>\n  <rect width=\"240\" height=\"160\" fill=\"url(#amberGlow)\"/>\n  <g stroke=\"#6E5E48\" stroke-width=\"0.8\" opacity=\"0.28\">\n    <line x1=\"10\" y1=\"12\" x2=\"230\" y2=\"12\" stroke-dasharray=\"3 7\"/>\n    <path d=\"M 16 8 H 24 V 16 M 66 8 H 74 V 16 M 116 8 H 124 V 16 M 166 8 H 174 V 16 M 216 8 H 224 V 16\" fill=\"none\"/>\n  </g>\n  <text x=\"24\" y=\"48\" font-family=\"serif\" font-size=\"9\" fill=\"#A58D6B\" letter-spacing=\"1.5\">三样东西 · 依次发</text>\n  <text x=\"24\" y=\"72\" font-family=\"serif\" font-size=\"22\" font-weight=\"700\" fill=\"#F0EAE0\">08:50 发卷</text>\n  <line x1=\"24\" y1=\"108\" x2=\"216\" y2=\"108\" stroke=\"#D89B3C\" stroke-width=\"1\" opacity=\"0.55\"/>\n</svg>"
+    },
+    {
+      "id": "kit-riso-masthead",
+      "styleId": "preset-riso-zine",
+      "styleName": "04 · Risograph 双色杂志（孔版印刷风）",
+      "name": "孔版双色叠印刊头",
+      "category": "title",
+      "format": "svg",
+      "tags": [
+        "刊头",
+        "双色叠印",
+        "杂志封面",
+        "标题"
+      ],
+      "description": "钴蓝与朱陶红错位叠印的大字刊头，配硬偏移阴影与条形码细节，用于章节开场或杂志式标题页。",
+      "previewSvg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'><rect width='640' height='400' fill='#EFEBE2'/><rect x='46' y='38' width='560' height='336' rx='3' fill='#1A2D52'/><rect x='40' y='32' width='560' height='336' rx='3' fill='#FBF8F1' stroke='#1A2D52' stroke-width='2'/><text x='64' y='70' font-family='Arial, sans-serif' font-size='12' letter-spacing='3' fill='#1A2D52'>RISOGRAPH QUARTERLY</text><text x='576' y='70' font-family='Arial, sans-serif' font-size='12' letter-spacing='2' fill='#24589C' text-anchor='end'>NO.04</text><line x1='64' y1='84' x2='576' y2='84' stroke='#1A2D52' stroke-width='1.5'/><circle cx='540' cy='130' r='34' fill='#D9543E'/><circle cx='514' cy='130' r='34' fill='#24589C' fill-opacity='0.85'/><text x='72' y='208' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='104' font-weight='700' fill='#D9543E'>孔版志</text><text x='64' y='200' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='104' font-weight='700' fill='#24589C' fill-opacity='0.92'>孔版志</text><line x1='64' y1='232' x2='576' y2='232' stroke='#1A2D52' stroke-width='1.5'/><text x='64' y='270' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='22' letter-spacing='6' fill='#1A2D52'>双色叠印 · 纸上发声</text><rect x='64' y='300' width='40' height='8' fill='#D9543E'/><rect x='112' y='300' width='40' height='8' fill='#24589C'/><text x='64' y='344' font-family='Arial, sans-serif' font-size='11' letter-spacing='2' fill='#1A2D52'>ISSUE 04 — SPRING 2024</text><g fill='#1A2D52'><rect x='500' y='308' width='2' height='30'/><rect x='506' y='308' width='4' height='30'/><rect x='514' y='308' width='2' height='30'/><rect x='520' y='308' width='5' height='30'/><rect x='529' y='308' width='2' height='30'/><rect x='535' y='308' width='3' height='30'/><rect x='542' y='308' width='2' height='30'/><rect x='548' y='308' width='5' height='30'/><rect x='557' y='308' width='2' height='30'/><rect x='563' y='308' width='3' height='30'/><rect x='570' y='308' width='2' height='30'/><rect x='576' y='308' width='2' height='30'/></g><text x='576' y='352' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='10' letter-spacing='1' fill='#D9543E' text-anchor='end'>孔版印刷 · 双色套印</text></svg>"
+    },
+    {
+      "id": "kit-riso-statcard",
+      "styleId": "preset-riso-zine",
+      "styleName": "04 · Risograph 双色杂志（孔版印刷风）",
+      "name": "双版套印数据要点卡",
+      "category": "card",
+      "format": "svg",
+      "tags": [
+        "数据卡",
+        "要点",
+        "双版套印",
+        "信息图"
+      ],
+      "description": "以错位叠印大数字和三行数据条目构成的双色要点卡，适合呈现关键指标与结论摘要。",
+      "previewSvg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'><rect width='640' height='400' fill='#EFEBE2'/><rect x='62' y='50' width='528' height='312' rx='3' fill='#1A2D52'/><rect x='56' y='44' width='528' height='312' rx='3' fill='#FBF8F1' stroke='#1A2D52' stroke-width='2'/><rect x='88' y='70' width='8' height='56' fill='#24589C'/><text x='112' y='84' font-family='Arial, sans-serif' font-size='11' letter-spacing='3' fill='#D9543E'>RISO DATA / 双版套印</text><text x='112' y='118' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='30' font-weight='700' fill='#1A2D52'>本月要点卡</text><circle cx='536' cy='92' r='22' fill='none' stroke='#D9543E' stroke-width='3'/><text x='536' y='98' font-family='Arial, sans-serif' font-size='14' font-weight='700' fill='#24589C' text-anchor='middle'>04</text><text x='96' y='226' font-family='Arial, sans-serif' font-size='96' font-weight='700' fill='#D9543E' fill-opacity='0.9'>87%</text><text x='88' y='218' font-family='Arial, sans-serif' font-size='96' font-weight='700' fill='#24589C'>87%</text><text x='90' y='252' font-family='Arial, sans-serif' font-size='11' letter-spacing='2' fill='#1A2D52'>OVERALL COMPLETION / 综合完成度</text><circle cx='346' cy='142' r='5' fill='#24589C'/><text x='362' y='147' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1A2D52'>新增订阅</text><text x='560' y='147' font-family='Arial, sans-serif' font-size='15' font-weight='700' fill='#24589C' text-anchor='end'>12,480</text><line x1='340' y1='172' x2='560' y2='172' stroke='#1A2D52' stroke-opacity='0.25' stroke-width='1'/><circle cx='346' cy='190' r='5' fill='#D9543E'/><text x='362' y='195' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1A2D52'>平均阅读时长</text><text x='560' y='195' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' font-weight='700' fill='#D9543E' text-anchor='end'>4分32秒</text><line x1='340' y1='220' x2='560' y2='220' stroke='#1A2D52' stroke-opacity='0.25' stroke-width='1'/><circle cx='346' cy='238' r='5' fill='#24589C'/><text x='362' y='243' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1A2D52'>返工率</text><text x='560' y='243' font-family='Arial, sans-serif' font-size='15' font-weight='700' fill='#24589C' text-anchor='end'>3.2%</text><line x1='90' y1='274' x2='560' y2='274' stroke='#1A2D52' stroke-width='1.5'/><rect x='90' y='294' width='156' height='32' fill='#D9543E'/><text x='168' y='315' font-family='Arial, sans-serif' font-size='12' font-weight='700' letter-spacing='2' fill='#FBF8F1' text-anchor='middle'>KEY FIGURES</text><text x='560' y='315' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='11' letter-spacing='1' fill='#1A2D52' text-anchor='end'>孔版双色 · 数据要点</text></svg>"
+    },
+    {
+      "id": "kit-braun-note-badge",
+      "styleId": "preset-swiss-braun",
+      "styleName": "06 · 瑞士工业白板（博朗手绘批注风）",
+      "name": "博朗红批注指示徽章",
+      "category": "sticker",
+      "format": "svg",
+      "tags": [
+        "批注徽章",
+        "手绘指示",
+        "博朗红",
+        "白板"
+      ],
+      "description": "白底细线徽章配博朗红手绘下划线与指向箭头，适合在画面中标记重点与批注位置。",
+      "previewSvg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'><rect width='640' height='400' fill='#ECEEEB'/><g stroke='#1E2328' stroke-opacity='0.07' stroke-width='1'><line x1='80' y1='0' x2='80' y2='400'/><line x1='160' y1='0' x2='160' y2='400'/><line x1='240' y1='0' x2='240' y2='400'/><line x1='320' y1='0' x2='320' y2='400'/><line x1='400' y1='0' x2='400' y2='400'/><line x1='480' y1='0' x2='480' y2='400'/><line x1='560' y1='0' x2='560' y2='400'/><line x1='0' y1='80' x2='640' y2='80'/><line x1='0' y1='160' x2='640' y2='160'/><line x1='0' y1='240' x2='640' y2='240'/><line x1='0' y1='320' x2='640' y2='320'/></g><text x='80' y='72' font-family='Arial, sans-serif' font-size='12' letter-spacing='3' fill='#2D5275'>FIG. 06</text><rect x='80' y='84' width='44' height='4' fill='#D84730'/><rect x='190' y='130' width='270' height='140' rx='2' fill='#FFFFFF' stroke='#1E2328' stroke-width='2'/><rect x='190' y='130' width='8' height='140' fill='#D84730'/><text x='218' y='170' font-family='Arial, sans-serif' font-size='11' letter-spacing='3' fill='#2D5275'>BRAUN NOTE / 06</text><text x='218' y='212' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='32' font-weight='700' fill='#1E2328'>批注 · 指示</text><path d='M218 228 C 254 222, 300 234, 376 226' fill='none' stroke='#D84730' stroke-width='4' stroke-linecap='round'/><text x='218' y='254' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='11' letter-spacing='1' fill='#1E2328'>MARK HERE · 重点标记</text><path d='M560 196 L 494 196' fill='none' stroke='#D84730' stroke-width='4' stroke-linecap='round'/><path d='M514 180 L 492 196 L 514 212' fill='none' stroke='#D84730' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='172' cy='200' r='8' fill='#D84730'/><text x='80' y='352' font-family='Arial, sans-serif' font-size='11' letter-spacing='2' fill='#1E2328'>SWISS BRAUN / ANNOTATION KIT</text><text x='560' y='352' font-family='Arial, sans-serif' font-size='11' letter-spacing='2' fill='#2D5275' text-anchor='end'>WHITEBOARD 06</text></svg>"
+    },
+    {
+      "id": "kit-braun-steplist",
+      "styleId": "preset-swiss-braun",
+      "styleName": "06 · 瑞士工业白板（博朗手绘批注风）",
+      "name": "极简网格步骤清单卡",
+      "category": "card",
+      "format": "svg",
+      "tags": [
+        "步骤清单",
+        "网格卡片",
+        "复选框",
+        "极简"
+      ],
+      "description": "白底细线网格清单卡，含复选框、编号与红笔手绘下划线，用于呈现流程步骤与检查项。",
+      "previewSvg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'><rect width='640' height='400' fill='#ECEEEB'/><rect x='56' y='44' width='528' height='312' fill='#FFFFFF' stroke='#1E2328' stroke-width='1.5'/><rect x='56' y='44' width='72' height='6' fill='#D84730'/><text x='88' y='94' font-family='Arial, sans-serif' font-size='11' letter-spacing='3' fill='#2D5275'>PROCESS / STEP LIST</text><text x='88' y='132' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='30' font-weight='700' fill='#1E2328'>四步检查清单</text><path d='M88 146 C 130 141, 190 150, 268 144' fill='none' stroke='#D84730' stroke-width='3.5' stroke-linecap='round'/><text x='560' y='94' font-family='Arial, sans-serif' font-size='32' font-weight='700' fill='#2D5275' text-anchor='end'>04</text><rect x='88' y='178' width='20' height='20' rx='1' fill='none' stroke='#1E2328' stroke-width='1.5'/><path d='M92 188 L100 197 L110 181' fill='none' stroke='#D84730' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><text x='126' y='193' font-family='Arial, sans-serif' font-size='11' fill='#2D5275'>01</text><text x='152' y='194' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1E2328'>确认目标与范围</text><text x='560' y='193' font-family='Arial, sans-serif' font-size='11' font-weight='700' letter-spacing='1' fill='#D84730' text-anchor='end'>DONE</text><line x1='88' y1='208' x2='560' y2='208' stroke='#1E2328' stroke-opacity='0.15' stroke-width='1'/><rect x='88' y='216' width='20' height='20' rx='1' fill='none' stroke='#1E2328' stroke-width='1.5'/><path d='M92 226 L100 235 L110 219' fill='none' stroke='#D84730' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><text x='126' y='231' font-family='Arial, sans-serif' font-size='11' fill='#2D5275'>02</text><text x='152' y='232' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1E2328'>收集素材与参考</text><text x='560' y='231' font-family='Arial, sans-serif' font-size='11' font-weight='700' letter-spacing='1' fill='#D84730' text-anchor='end'>DONE</text><line x1='88' y1='246' x2='560' y2='246' stroke='#1E2328' stroke-opacity='0.15' stroke-width='1'/><rect x='88' y='254' width='20' height='20' rx='1' fill='none' stroke='#1E2328' stroke-width='1.5'/><text x='126' y='269' font-family='Arial, sans-serif' font-size='11' fill='#2D5275'>03</text><text x='152' y='270' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1E2328'>完成初版排版</text><text x='560' y='269' font-family='Arial, sans-serif' font-size='11' font-weight='700' letter-spacing='1' fill='#2D5275' text-anchor='end'>WIP</text><line x1='88' y1='284' x2='560' y2='284' stroke='#1E2328' stroke-opacity='0.15' stroke-width='1'/><rect x='88' y='292' width='20' height='20' rx='1' fill='none' stroke='#1E2328' stroke-width='1.5'/><text x='126' y='307' font-family='Arial, sans-serif' font-size='11' fill='#2D5275'>04</text><text x='152' y='308' font-family='PingFang SC, Microsoft YaHei, sans-serif' font-size='15' fill='#1E2328'>校对并导出</text><text x='560' y='307' font-family='Arial, sans-serif' font-size='11' font-weight='700' letter-spacing='1' fill='#1E2328' text-anchor='end'>TODO</text><line x1='88' y1='330' x2='560' y2='330' stroke='#1E2328' stroke-opacity='0.15' stroke-width='1'/><text x='88' y='348' font-family='Arial, sans-serif' font-size='10' letter-spacing='1' fill='#2D5275'>CHECKED / ____</text><text x='560' y='348' font-family='Arial, sans-serif' font-size='10' letter-spacing='1' fill='#2D5275' text-anchor='end'>SWISS BRAUN · 06</text></svg>"
     }
   ]
 }

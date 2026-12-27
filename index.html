@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="陆零伍动效工坊视觉参考库：风格、视觉积木与 AI 动效提示词。">
+  <meta name="description" content="陆零伍动效工坊视觉参考库：8 套自有风格、50 件视觉积木、240 个实时动效、37 条试听音效与 AI 提示词工坊。">
   <title>陆零伍动效工坊 · 视觉参考库</title>
-  <link rel="stylesheet" href="app/styles.css?v=20261227c">
+  <link rel="stylesheet" href="app/styles.css?v=20261227d">
 </head>
 <body>
   <div class="ambient" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
@@ -18,7 +18,9 @@
       </a>
       <nav class="main-nav" role="tablist" aria-label="主导航">
         <button class="nav-btn is-active" role="tab" aria-selected="true" data-tab="styles">风格库 <span id="navStyleCount">8</span></button>
-        <button class="nav-btn" role="tab" aria-selected="false" data-tab="assets">视觉积木 <span id="navAssetCount">46</span></button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="assets">视觉积木 <span id="navAssetCount">50</span></button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="motions">实时动效 <span id="navMotionCount">240</span></button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="sfx">试听音效 <span id="navSfxCount">37</span></button>
         <button class="nav-btn nav-accent" role="tab" aria-selected="false" data-tab="prompts">提示词工坊</button>
       </nav>
       <div class="top-actions">
@@ -49,15 +51,15 @@
           <div class="screen-copy"><small>STYLE DNA</small><b>风格不是滤镜，<br>是决策规则。</b><span>色板 · 字体 · 质感 · 动效 · 避坑</span></div>
         </div>
         <div class="board-tokens"><span style="--c:#D89B3C"></span><span style="--c:#D4523A"></span><span style="--c:#15110C"></span><span style="--c:#F0EAE0"></span><i>→ AI Prompt</i></div>
-        <div class="board-foot"><span>8 STYLES</span><span>46 KIT ASSETS</span><span>30 TSX REFERENCES</span></div>
+        <div class="board-foot"><span>8 STYLES</span><span>50 KIT ASSETS</span><span>240 MOTIONS · 37 SFX</span></div>
       </div>
     </section>
 
     <section class="metrics" aria-label="素材统计">
       <div class="metric"><b id="metricStyles">8</b><span>套自有风格</span><small>色彩、字体、质感与动效 DNA</small></div>
-      <div class="metric"><b id="metricAssets">46</b><span>件视觉积木</span><small>30 TSX 动效参考 · 16 可复制 SVG</small></div>
-      <div class="metric"><b id="metricModes">3</b><span>种提示词模式</span><small>包装方案 / 风格 JSON / 口播分镜</small></div>
-      <div class="metric"><b>100%</b><span>免安装即用</span><small>在线逛库 · 离线单页 · AI 直连</small></div>
+      <div class="metric"><b id="metricAssets">50</b><span>件视觉积木</span><small>30 TSX 参考 · 20 可复制 SVG</small></div>
+      <div class="metric"><b id="metricMotions">240</b><span>个实时动效</span><small>MIT 实时动画 · 英文标准名+参数</small></div>
+      <div class="metric"><b id="metricSfx">37</b><span>条试听音效</span><small>CC0 纸笔盖章撕纸 · 点按试听</small></div>
     </section>
 
     <section class="workspace">
@@ -82,9 +84,29 @@
         <div class="empty" id="assetEmpty" hidden>没有找到匹配的视觉积木。</div>
       </section>
 
+      <section class="panel" id="panel-motions" data-panel="motions">
+        <div class="panel-head">
+          <div><span class="section-kicker">03 / LIVE MOTIONS</span><h2>240 个实时播放的标准动效词典</h2><p>动效动画与技术参数源自 Motion Prompt（MIT © Shohei Ohtaki）。挑中卡片点「复制提示词」，自带英文标准名与精确参数。</p></div>
+          <div class="panel-tools"><label class="search"><span>⌕</span><input id="motionSearch" type="search" placeholder="搜索中文/英文动效名、标签…" autocomplete="off"></label><button class="btn btn-outline btn-sm" id="motionFavToggle">♡ 只看收藏</button></div>
+        </div>
+        <div class="chip-row" id="motionGroups"></div>
+        <div class="card-grid motion-grid" id="motionGrid"></div>
+        <div class="empty" id="motionEmpty" hidden>没有找到匹配的实时动效，换个关键词试试。</div>
+      </section>
+
+      <section class="panel" id="panel-sfx" data-panel="sfx">
+        <div class="panel-head">
+          <div><span class="section-kicker">04 / SOUND EFFECTS</span><h2>37 条可试听的 CC0 纸笔与动作音效</h2><p>全部来自 Freesound（CC0 1.0 公共领域，可商用免署名）。点按试听，或一键复制该类音效的 AI 编排提示词。</p></div>
+          <div class="panel-tools"><label class="search"><span>⌕</span><input id="sfxSearch" type="search" placeholder="搜索音色、场景、编号…" autocomplete="off"></label></div>
+        </div>
+        <div class="chip-row" id="sfxGroups"></div>
+        <div class="card-grid sfx-grid" id="sfxGrid"></div>
+        <div class="empty" id="sfxEmpty" hidden>没有找到匹配的音效，换个关键词试试。</div>
+      </section>
+
       <section class="panel" id="panel-prompts" data-panel="prompts">
         <div class="panel-head">
-          <div><span class="section-kicker">03 / PROMPT WORKSHOP</span><h2>把“我想要的感觉”编译成 AI 施工指令</h2><p>先用文字描述参考图，等图片阶段接入后，再把参考图直接交给 AI。</p></div>
+          <div><span class="section-kicker">05 / PROMPT WORKSHOP</span><h2>把“我想要的感觉”编译成 AI 施工指令</h2><p>先用文字描述参考图，等图片阶段接入后，再把参考图直接交给 AI。</p></div>
         </div>
         <div class="prompt-layout">
           <div class="prompt-form">
@@ -116,12 +138,15 @@
     </section>
   </main>
 
-  <footer class="footer"><div><b>陆零伍动效工坊 · 视觉参考库</b><span>公开版仅收录自有风格、动效积木、视觉预览与提示词；不包含个人项目数据、封面、内部 TSX 源码或第三方未核验授权素材。支持按 / 搜索、弹窗 ← / → 翻页。</span></div><div class="footer-right"><a href="https://github.com/ZWF6605/605-motion-reference-library" target="_blank" rel="noopener">GitHub 仓库 / 离线下载 ↗</a><a href="llms.txt" target="_blank" rel="noopener">给 AI 直连的 llms.txt ↗</a><a href="INDEX.md" target="_blank" rel="noopener">给 AI 的在线总表 INDEX.md ↗</a><a href="assets/promo/launch-poster.png" target="_blank" rel="noopener">使用引导长图 ↗</a><span id="footerYear"></span></div></footer>
+  <footer class="footer"><div><b>陆零伍动效工坊 · 视觉参考库</b><span>公开版收录自有风格、视觉积木、提示词，以及 MIT 开源动效（Motion Prompt）与 CC0 音效（Freesound）；不含内部 Remotion TSX 源码。支持 / 搜索、← / → 翻页。</span></div><div class="footer-right"><a href="https://github.com/ZWF6605/605-motion-reference-library" target="_blank" rel="noopener">GitHub 仓库 / 离线下载 ↗</a><a href="llms.txt" target="_blank" rel="noopener">给 AI 直连的 llms.txt ↗</a><a href="INDEX.md" target="_blank" rel="noopener">给 AI 的在线总表 INDEX.md ↗</a><a href="vendor/motion-prompt/LICENSE" target="_blank" rel="noopener">Motion Prompt 授权 (MIT) ↗</a><a href="assets/sfx/SOURCES.md" target="_blank" rel="noopener">纸笔音效来源 (CC0) ↗</a><a href="assets/promo/launch-poster.png" target="_blank" rel="noopener">使用引导长图 ↗</a><span id="footerYear"></span></div></footer>
 
   <dialog id="detailDialog" class="detail-dialog"><button class="dialog-close" id="dialogClose" aria-label="关闭">×</button><div id="detailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/library.js?v=20261227c"></script>
-  <script src="app/app.js?v=20261227c"></script>
+  <script src="vendor/motion-prompt/runtime.js?v=20261227d"></script>
+  <script src="data/library.js?v=20261227d"></script>
+  <script src="data/motions.js?v=20261227d"></script>
+  <script src="data/sfx.js?v=20261227d"></script>
+  <script src="app/app.js?v=20261227d"></script>
 </body>
 </html>

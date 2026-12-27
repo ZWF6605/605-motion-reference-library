@@ -4,6 +4,13 @@
   if (!LIB) { console.error('Missing data/library.js'); return; }
   var styles = LIB.styles || [], assets = LIB.assets || [];
   var meta = LIB.meta || {};
+  var MOTION_CAT = window.MOTION_PROMPT_CATALOG || { groups: [], packs: [], elements: [] };
+  var SFX_LIB = window.SFX_LIBRARY || { groups: [], clips: [] };
+  var motionGroups = MOTION_CAT.groups || [];
+  var motionPacks = MOTION_CAT.packs || [];
+  var motions = MOTION_CAT.elements || [];
+  var sfxGroups = SFX_LIB.groups || [];
+  var sfxClips = SFX_LIB.clips || [];
   var FAV_KEY = '605-motion-reference-favorites-v1';
   var CAT = { card: '卡片', title: '标题', sticker: '贴纸', icon: '图标', transition: '转场', bg: '背景', asset: '素材' };
   var STYLE_CODES = {
@@ -22,11 +29,27 @@
     favs: loadFavs(),
     styleFamily: 'all', styleQuery: '', styleFavOnly: false,
     assetStyle: 'all', assetCategory: 'all', assetQuery: '', assetFavOnly: false,
+    motionGroup: 'all', motionQuery: '', motionFavOnly: false,
+    sfxGroup: 'all', sfxQuery: '',
     dialogKind: null, dialogId: null,
+    motionPaused: false,
+    playingClipId: null,
     lastPrompt: ''
   };
   var styleById = {}; styles.forEach(function (s) { styleById[s.id] = s; });
   var assetById = {}; assets.forEach(function (a) { assetById[a.id] = a; });
+  var motionById = {}; motions.forEach(function (m) { motionById[m.id] = m; });
+  var motionGroupLabel = {}; motionGroups.forEach(function (g) { motionGroupLabel[g.id] = g.label; });
+  var motionPackById = {}; motionPacks.forEach(function (p) { motionPackById[p.pack] = p; });
+  var sfxGroupById = {}; sfxGroups.forEach(function (g) { sfxGroupById[g.id] = g; });
+  var sfxClipById = {}; sfxClips.forEach(function (c) { sfxClipById[c.id] = c; });
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var packPromises = {};
+  var visibleCanvases = new Set();
+  var motionObserver = null;
+  var motionRaf = 0;
+  var motionStart = performance.now();
+  var currentAudio = null;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -182,10 +205,210 @@
     $('assetFavToggle').classList.toggle('is-on', state.assetFavOnly);
     $('assetFavToggle').textContent = state.assetFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
   }
+  function motionPrompt(m) {
+    var lines = [
+      '标准动效：' + m.name.zh + '（' + m.name.en + '）',
+      '分类：' + (motionGroupLabel[m.group] || m.group) + ' · ID #' + m.id,
+      '作用：' + (m.meaning || ''),
+      '给 AI 的指令：' + (m.ask || '')
+    ];
+    if (m.spec && m.spec.length) {
+      lines.push('精确规格（Motion Prompt MIT）：');
+      m.spec.forEach(function (s) { lines.push('- ' + s); });
+    }
+    return lines.filter(Boolean).join('\n');
+  }
+  function sfxPrompt(g) {
+    var list = sfxClips.filter(function (c) { return c.group === g.id; });
+    return [
+      '音效类别：' + g.title + '（' + g.id + ' · Freesound CC0）',
+      '适用场景：' + g.scene,
+      '卡点节奏：' + g.rhythm,
+      'AI 编排提示词：' + g.promptTip,
+      '参考素材文件：' + list.slice(0, 4).map(function (c) { return c.file; }).join('、')
+    ].join('\n');
+  }
+  function loadMotionPack(packId) {
+    if (!window.MotionPrompt) return Promise.resolve(null);
+    if (window.MotionPrompt.packs && window.MotionPrompt.packs[packId]) {
+      var existing = window.MotionPrompt.packs[packId];
+      return Promise.resolve(existing.ready ? existing.ready.then(function () { return existing; }) : existing);
+    }
+    if (packPromises[packId]) return packPromises[packId];
+    packPromises[packId] = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'vendor/motion-prompt/packs/' + packId + '/pack.js?v=20261227d';
+      s.async = true;
+      s.onload = function () {
+        var p = window.MotionPrompt.packs && window.MotionPrompt.packs[packId];
+        if (p && p.ready && typeof p.ready.then === 'function') {
+          p.ready.then(function () { resolve(p); }, function () { resolve(p); });
+        } else {
+          resolve(p || null);
+        }
+      };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+    return packPromises[packId];
+  }
+  function drawMotionCanvas(canvas, nowSec) {
+    var packId = canvas.getAttribute('data-pack');
+    var cellIdx = Number(canvas.getAttribute('data-cell'));
+    var p = window.MotionPrompt && window.MotionPrompt.packs && window.MotionPrompt.packs[packId];
+    if (!p || !p.cells || typeof p.cells[cellIdx] !== 'function') return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var u = (reducedMotion && canvas.getAttribute('data-force-play') !== '1')
+      ? (p.cycle * 0.45)
+      : (nowSec % (p.cycle || 4.7));
+    try {
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      p.cells[cellIdx](ctx, canvas.width, canvas.height, u);
+      ctx.restore();
+    } catch (e) {}
+  }
+  function motionTick(ts) {
+    var nowSec = (ts - motionStart) / 1000;
+    visibleCanvases.forEach(function (canvas) {
+      if (!document.body.contains(canvas)) { visibleCanvases.delete(canvas); return; }
+      if (canvas.id === 'detailMotionCanvas' && state.motionPaused) return;
+      drawMotionCanvas(canvas, nowSec);
+    });
+    var needLoop = visibleCanvases.size > 0 && (!reducedMotion || document.getElementById('detailMotionCanvas'));
+    motionRaf = needLoop ? requestAnimationFrame(motionTick) : 0;
+  }
+  function ensureMotionLoop() {
+    if (!motionRaf && visibleCanvases.size > 0) motionRaf = requestAnimationFrame(motionTick);
+  }
+  function observeMotionCanvases() {
+    if (motionObserver) { motionObserver.disconnect(); motionObserver = null; }
+    visibleCanvases.clear();
+    var canvases = document.querySelectorAll('#motionGrid canvas.motion-canvas');
+    if (!canvases.length) return;
+    if ('IntersectionObserver' in window) {
+      motionObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var c = en.target;
+          if (en.isIntersecting) {
+            visibleCanvases.add(c);
+            loadMotionPack(c.getAttribute('data-pack')).then(function () {
+              drawMotionCanvas(c, (performance.now() - motionStart) / 1000);
+              ensureMotionLoop();
+            });
+          } else {
+            visibleCanvases.delete(c);
+          }
+        });
+      }, { rootMargin: '180px 0px' });
+      canvases.forEach(function (c) { motionObserver.observe(c); });
+    } else {
+      canvases.forEach(function (c) {
+        visibleCanvases.add(c);
+        loadMotionPack(c.getAttribute('data-pack')).then(function () {
+          drawMotionCanvas(c, (performance.now() - motionStart) / 1000);
+          ensureMotionLoop();
+        });
+      });
+    }
+  }
+  function renderMotionGroups() {
+    var el = $('motionGroups'); if (!el) return;
+    var counts = {}; motions.forEach(function (m) { counts[m.group] = (counts[m.group] || 0) + 1; });
+    var html = '<button class="chip' + (state.motionGroup === 'all' ? ' is-active' : '') + '" data-motion-group="all">全部动效 <small>' + motions.length + '</small></button>';
+    motionGroups.forEach(function (g) {
+      if (counts[g.id]) html += '<button class="chip' + (state.motionGroup === g.id ? ' is-active' : '') + '" data-motion-group="' + esc(g.id) + '">' + esc(g.label) + ' <small>' + counts[g.id] + '</small></button>';
+    });
+    el.innerHTML = html;
+  }
+  function motionMatches(m) {
+    if (state.motionGroup !== 'all' && m.group !== state.motionGroup) return false;
+    if (state.motionFavOnly && !isFav('motion', m.id)) return false;
+    var q = state.motionQuery.trim().toLowerCase();
+    if (!q) return true;
+    var hay = [m.id, m.name.zh, m.name.en, m.meaning, m.ask, m.pack, motionGroupLabel[m.group] || '', (m.tags || []).join(' ')].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderMotions() {
+    var grid = $('motionGrid'); if (!grid) return;
+    var list = motions.filter(motionMatches);
+    grid.innerHTML = list.map(function (m) {
+      return '<article class="motion-card" data-open-kind="motion" data-open-id="' + esc(m.id) + '" tabindex="0">' +
+        '<div class="motion-stage"><canvas class="motion-canvas" data-pack="' + esc(m.pack) + '" data-cell="' + esc(m.cell) + '" width="' + esc(m.width) + '" height="' + esc(m.height) + '"></canvas></div>' +
+        '<div class="motion-card-body"><div class="motion-head"><h3>' + esc(m.name.zh) + '</h3><button class="fav-btn' + (isFav('motion', m.id) ? ' is-fav' : '') + '" data-action="fav" data-kind="motion" data-id="' + esc(m.id) + '">' + (isFav('motion', m.id) ? '♥ 已收藏' : '♡ 收藏') + '</button></div>' +
+        '<span class="motion-en">' + esc(m.name.en) + '</span>' +
+        '<p class="motion-meaning">' + esc(m.meaning) + '</p>' +
+        '<div class="motion-meta"><span>#' + esc(m.id) + ' · ' + esc(motionGroupLabel[m.group] || m.group) + '</span><span>' + esc(m.cycle) + 's loop</span></div>' +
+        '<div class="motion-actions"><button class="btn btn-outline" data-action="copy-motion" data-id="' + esc(m.id) + '">复制提示词</button><button class="btn btn-dark" data-action="open" data-kind="motion" data-id="' + esc(m.id) + '">详情与参数</button></div></div></article>';
+    }).join('');
+    if ($('motionEmpty')) $('motionEmpty').hidden = list.length > 0;
+    if ($('motionFavToggle')) {
+      $('motionFavToggle').classList.toggle('is-on', state.motionFavOnly);
+      $('motionFavToggle').textContent = state.motionFavOnly ? '♥ 只看收藏' : '♡ 只看收藏';
+    }
+    if (state.tab === 'motions') observeMotionCanvases();
+  }
+  function renderSfxGroups() {
+    var el = $('sfxGroups'); if (!el) return;
+    var counts = {}; sfxClips.forEach(function (c) { counts[c.group] = (counts[c.group] || 0) + 1; });
+    var html = '<button class="chip' + (state.sfxGroup === 'all' ? ' is-active' : '') + '" data-sfx-group="all">全部音效 <small>' + sfxClips.length + '</small></button>';
+    sfxGroups.forEach(function (g) {
+      if (counts[g.id]) html += '<button class="chip' + (state.sfxGroup === g.id ? ' is-active' : '') + '" data-sfx-group="' + esc(g.id) + '">' + esc(g.title.split(' · ')[0]) + ' <small>' + counts[g.id] + '</small></button>';
+    });
+    el.innerHTML = html;
+  }
+  function renderSfx() {
+    var grid = $('sfxGrid'); if (!grid) return;
+    var q = state.sfxQuery.trim().toLowerCase();
+    var list = sfxGroups.filter(function (g) {
+      if (state.sfxGroup !== 'all' && g.id !== state.sfxGroup) return false;
+      if (!q) return true;
+      var clips = sfxClips.filter(function (c) { return c.group === g.id; });
+      var hay = [g.id, g.title, g.scene, g.rhythm, g.promptTip, clips.map(function (c) { return c.id + ' ' + c.origName; }).join(' ')].join(' ').toLowerCase();
+      return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+    });
+    grid.innerHTML = list.map(function (g) {
+      var clips = sfxClips.filter(function (c) { return c.group === g.id; });
+      var btns = clips.map(function (c) {
+        var playing = state.playingClipId === c.id;
+        return '<button class="sfx-btn' + (playing ? ' is-playing' : '') + '" data-action="play-sfx" data-id="' + esc(c.id) + '"><span>' + (playing ? '■' : '▶') + '</span><span>' + esc(c.id) + '</span><small>' + Number(c.duration).toFixed(2) + 's</small></button>';
+      }).join('');
+      return '<article class="sfx-card"><div class="sfx-head"><div><span class="sfx-id">CC0 / ' + esc(g.id) + '</span><h3>' + esc(g.title) + '</h3></div><button class="btn btn-outline btn-xs" data-action="copy-sfx" data-id="' + esc(g.id) + '">复制提示词</button></div>' +
+        '<p class="sfx-scene">' + esc(g.scene) + '</p>' +
+        '<p class="sfx-rhythm">' + esc(g.rhythm) + '</p>' +
+        '<div class="sfx-clips">' + btns + '</div>' +
+        '<div class="sfx-foot"><span class="sfx-count">' + clips.length + ' 条可商用 CC0 采样 · 点击直接试听</span><a class="sfx-count" href="assets/sfx/SOURCES.md" target="_blank" rel="noopener">来源明细 ↗</a></div></article>';
+    }).join('');
+    if ($('sfxEmpty')) $('sfxEmpty').hidden = list.length > 0;
+  }
+  function playSfx(clipId) {
+    var clip = sfxClipById[clipId]; if (!clip) return;
+    if (currentAudio) {
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+      currentAudio = null;
+    }
+    if (state.playingClipId === clipId) {
+      state.playingClipId = null;
+      renderSfx();
+      return;
+    }
+    var audio = new Audio(clip.file);
+    currentAudio = audio;
+    state.playingClipId = clipId;
+    renderSfx();
+    audio.onended = function () { if (state.playingClipId === clipId) { state.playingClipId = null; renderSfx(); } };
+    audio.onerror = function () { state.playingClipId = null; renderSfx(); toast('音频加载失败：' + clip.file); };
+    var p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () { state.playingClipId = null; renderSfx(); toast('无法自动播放音频，请再点一次试听'); });
+    }
+  }
   function getFavItems() {
-    var out = { styles: [], assets: [] };
+    var out = { styles: [], assets: [], motions: [] };
     styles.forEach(function (s) { if (isFav('style', s.id)) out.styles.push(s); });
     assets.forEach(function (a) { if (isFav('asset', a.id)) out.assets.push(a); });
+    motions.forEach(function (m) { if (isFav('motion', m.id)) out.motions.push(m); });
     return out;
   }
   function buildBundlePrompt() {
@@ -193,16 +416,17 @@
     var idx = (meta.pagesBase || '') + '/INDEX.md';
     var llms = (meta.pagesBase || '') + '/llms.txt';
     var lines = [];
-    if (!fav.styles.length && !fav.assets.length) {
+    if (!fav.styles.length && !fav.assets.length && !fav.motions.length) {
       lines.push('以后帮我制作口播视频、字幕、信息卡、封面或分镜时，请优先从《陆零伍动效工坊 · 视觉参考库》中选择风格与视觉积木。');
       lines.push('AI 直连入口：' + llms);
       lines.push('在线给 AI 的总表：' + idx);
       lines.push('默认先从以下自有风格中选择最适合内容的一套：' + styles.map(function (s) { return s.name; }).join('、') + '。');
       lines.push('必须保持所选风格的色板、字体、材质、动效手感与避坑红线；不要混用互相冲突的风格。');
     } else {
-      lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的风格与积木。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用这些风格和视觉积木：');
+      lines.push('以下是我从《陆零伍动效工坊 · 视觉参考库》收藏的风格、积木与标准动效。以后帮我做口播视频、字幕、信息卡、封面或分镜时，请优先使用：');
       if (fav.styles.length) { lines.push('\n【收藏风格】'); fav.styles.forEach(function (s, i) { lines.push('\n' + (i + 1) + '. ' + stylePrompt(s)); }); }
       if (fav.assets.length) { lines.push('\n【收藏视觉积木】'); fav.assets.forEach(function (a) { lines.push('- ' + a.name + '｜' + a.styleName + '｜' + catName(a.category) + '｜' + (a.tags || []).join('、') + '｜' + a.description); }); }
+      if (fav.motions.length) { lines.push('\n【收藏标准动效】'); fav.motions.forEach(function (m) { lines.push('- ' + m.name.zh + '（' + m.name.en + '）｜' + (m.ask || m.meaning)); }); }
       lines.push('\nAI 直连入口：' + llms);
       lines.push('完整在线总表：' + idx);
       lines.push('如果收藏内容没有覆盖某个新场景，请从在线总表的 8 套自有风格中补充选择，不要凭空发明冲突风格。');
@@ -234,6 +458,7 @@
     var fav = getFavItems(); var lines = [];
     if (fav.styles.length) lines.push('优先风格：' + fav.styles.map(function (s) { return s.name; }).join('、'));
     if (fav.assets.length) lines.push('优先积木：' + fav.assets.map(function (a) { return a.name; }).join('、'));
+    if (fav.motions.length) lines.push('优先动效：' + fav.motions.map(function (m) { return m.name.zh + '(' + m.name.en + ')'; }).join('、'));
     return lines.join('\n');
   }
   function buildStyleExtractPrompt() {
@@ -362,7 +587,9 @@
   }
   function stepDialog(dir) {
     if (!$('detailDialog').open || !state.dialogKind || !state.dialogId) return;
-    var list = state.dialogKind === 'style' ? styles.filter(styleMatches) : assets.filter(assetMatches);
+    var list = state.dialogKind === 'style' ? styles.filter(styleMatches)
+      : state.dialogKind === 'motion' ? motions.filter(motionMatches)
+      : assets.filter(assetMatches);
     if (!list.length) return;
     var idx = list.findIndex(function (x) { return x.id === state.dialogId; });
     if (idx < 0) return;
@@ -373,6 +600,8 @@
     state.dialogKind = kind;
     state.dialogId = id;
     var body = $('detailBody');
+    var oldModalCanvas = document.getElementById('detailMotionCanvas');
+    if (oldModalCanvas) visibleCanvases.delete(oldModalCanvas);
     if (kind === 'style') {
       var s = styleById[id]; if (!s) return;
       var c = s.colors || {}, t = s.typography || {}, su = s.surface || {}, m = s.motion || {};
@@ -400,6 +629,31 @@
         (hasSvgCopy ? '<button class="btn btn-dark" data-action="copy-svg" data-id="' + esc(a.id) + '">复制 SVG 代码</button>' : '') +
         '<button class="btn btn-outline" data-action="fav" data-kind="asset" data-id="' + esc(a.id) + '">' + (isFav('asset', a.id) ? '♥ 已收藏' : '♡ 收藏积木') + '</button></div></div>';
       replayPreview();
+    } else if (kind === 'motion') {
+      var m = motionById[id]; if (!m) return;
+      state.motionPaused = false;
+      var specsHtml = (m.spec && m.spec.length)
+        ? '<h3>精确动效规格（Motion Prompt · MIT）</h3><ul class="spec-list">' + m.spec.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+        : '';
+      body.innerHTML = '<div class="dialog-body"><span class="detail-kicker">LIVE MOTION / #' + esc(m.id) + ' · ' + esc(motionGroupLabel[m.group] || m.group) + '</span>' +
+        '<h2>' + esc(m.name.zh) + ' <small style="font:700 14px var(--mono);color:var(--teal);vertical-align:middle">' + esc(m.name.en) + '</small></h2>' +
+        '<p class="dialog-lead">' + esc(m.meaning) + '</p>' +
+        '<div class="detail-motion-stage"><canvas id="detailMotionCanvas" data-pack="' + esc(m.pack) + '" data-cell="' + esc(m.cell) + '" data-force-play="1" width="' + esc(m.width) + '" height="' + esc(m.height) + '"></canvas></div>' +
+        '<div class="preview-bar"><button class="btn btn-outline btn-xs" id="toggleMotionBtn" data-action="toggle-motion">⏸ 暂停演示</button><span class="preview-tip">提示：键盘 ← / → 切换动效</span></div>' +
+        specsHtml +
+        '<h3>可直接粘给 AI 的动效提示词</h3><div class="detail-prompt">' + esc(motionPrompt(m)) + '</div>' +
+        '<div class="dialog-actions"><button class="btn btn-primary" data-action="copy-motion" data-id="' + esc(m.id) + '">复制动效提示词</button>' +
+        '<button class="btn btn-outline" data-action="fav" data-kind="motion" data-id="' + esc(m.id) + '">' + (isFav('motion', m.id) ? '♥ 已收藏' : '♡ 收藏动效') + '</button></div></div>';
+      var mc = document.getElementById('detailMotionCanvas');
+      if (mc) {
+        loadMotionPack(m.pack).then(function () {
+          if (document.getElementById('detailMotionCanvas') === mc) {
+            visibleCanvases.add(mc);
+            drawMotionCanvas(mc, (performance.now() - motionStart) / 1000);
+            ensureMotionLoop();
+          }
+        });
+      }
     }
     if (!$('detailDialog').open) $('detailDialog').showModal();
   }
@@ -407,11 +661,12 @@
     state.dialogKind = null;
     state.dialogId = null;
     var fav = getFavItems(); var body = $('detailBody');
-    var total = fav.styles.length + fav.assets.length;
-    var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格和视觉积木打包成结构化提示词。</p>';
-    if (!total) html += '<div class="empty">还没有收藏。先去风格库点几个 ♡ 吧。</div>';
+    var total = fav.styles.length + fav.assets.length + fav.motions.length;
+    var html = '<div class="dialog-body"><span class="detail-kicker">MY FAVORITES</span><h2>我的收藏（' + total + '）</h2><p class="dialog-lead">收藏会保存在当前浏览器本地。点击“复制收藏给 AI”，就会把以下风格、积木和标准动效打包成结构化提示词。</p>';
+    if (!total) html += '<div class="empty">还没有收藏。先去风格库、视觉积木或实时动效点几个 ♡ 吧。</div>';
     if (fav.styles.length) html += '<h3>风格（' + fav.styles.length + '）</h3><ul class="avoid-list">' + fav.styles.map(function (s) { return '<li><b>' + esc(s.name) + '</b> — ' + esc(s.tagline) + '</li>'; }).join('') + '</ul>';
     if (fav.assets.length) html += '<h3>视觉积木（' + fav.assets.length + '）</h3><ul class="avoid-list">' + fav.assets.map(function (a) { return '<li><b>' + esc(a.name) + '</b> — ' + esc(a.styleName) + '</li>'; }).join('') + '</ul>';
+    if (fav.motions.length) html += '<h3>标准动效（' + fav.motions.length + '）</h3><ul class="avoid-list">' + fav.motions.map(function (m) { return '<li><b>' + esc(m.name.zh) + '</b>（' + esc(m.name.en) + '）— ' + esc(m.meaning) + '</li>'; }).join('') + '</ul>';
     html += '<div class="dialog-actions"><button class="btn btn-primary" id="favDialogCopyBtn">复制收藏给 AI</button><button class="btn btn-outline" id="favDialogClearBtn">清空收藏</button></div></div>';
     body.innerHTML = html;
     $('detailDialog').showModal();
@@ -419,9 +674,12 @@
     var clearBtn = $('favDialogClearBtn'); if (clearBtn) clearBtn.onclick = function () { state.favs.clear(); saveFavs(); renderAll(); $('detailDialog').close(); toast('已清空收藏'); };
   }
   function renderAll() {
-    var fav = getFavItems(); var total = fav.styles.length + fav.assets.length;
+    var fav = getFavItems(); var total = fav.styles.length + fav.assets.length + fav.motions.length;
     $('favCount').textContent = total;
-    renderStyleFamilies(); renderStyles(); renderAssetStyleChips(); renderAssets(); renderPromptStyleSelect();
+    renderStyleFamilies(); renderStyles(); renderAssetStyleChips(); renderAssets();
+    renderMotionGroups(); renderMotions();
+    renderSfxGroups(); renderSfx();
+    renderPromptStyleSelect();
     if ($('promptPreview').textContent && $('promptPreview').textContent.indexOf('在左侧填写') === 0) { /* keep placeholder */ }
   }
   function switchTab(tab) {
@@ -432,6 +690,7 @@
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    if (tab === 'motions') { observeMotionCanvases(); }
     var panel = $('panel-' + tab); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   document.addEventListener('click', function (ev) {
@@ -442,8 +701,16 @@
       var kind = action.getAttribute('data-kind'), id = action.getAttribute('data-id'), act = action.getAttribute('data-action');
       if (act === 'fav') { toggleFav(kind, id); if ($('detailDialog').open) openDetail(kind, id); return; }
       if (act === 'replay') { replayPreview(); return; }
+      if (act === 'toggle-motion') {
+        state.motionPaused = !state.motionPaused;
+        action.textContent = state.motionPaused ? '▶ 继续演示' : '⏸ 暂停演示';
+        return;
+      }
       if (act === 'copy-style') { var s = styleById[id]; if (s) copyText(stylePrompt(s), '已复制「' + s.name + '」风格提示词'); return; }
       if (act === 'copy-asset') { var a = assetById[id]; if (a) copyText(assetPrompt(a), '已复制「' + a.name + '」积木提示词'); return; }
+      if (act === 'copy-motion') { var m = motionById[id]; if (m) copyText(motionPrompt(m), '已复制「' + m.name.zh + '」动效提示词'); return; }
+      if (act === 'copy-sfx') { var g = sfxGroupById[id]; if (g) copyText(sfxPrompt(g), '已复制「' + g.title + '」音效提示词'); return; }
+      if (act === 'play-sfx') { playSfx(id); return; }
       if (act === 'copy-svg') { var sa = assetById[id]; if (sa && sa.previewSvg) copyText(sa.previewSvg, '已复制「' + sa.name + '」SVG 代码'); return; }
       if (act === 'open') { openDetail(kind, id); return; }
     }
@@ -452,7 +719,13 @@
     var fam = ev.target.closest('[data-family]'); if (fam) { state.styleFamily = fam.getAttribute('data-family'); renderStyles(); return; }
     var ast = ev.target.closest('[data-asset-style]'); if (ast) { state.assetStyle = ast.getAttribute('data-asset-style'); renderAssets(); return; }
     var acat = ev.target.closest('[data-asset-cat]'); if (acat) { state.assetCategory = acat.getAttribute('data-asset-cat'); renderAssets(); return; }
+    var mg = ev.target.closest('[data-motion-group]'); if (mg) { state.motionGroup = mg.getAttribute('data-motion-group'); renderMotionGroups(); renderMotions(); return; }
+    var sg = ev.target.closest('[data-sfx-group]'); if (sg) { state.sfxGroup = sg.getAttribute('data-sfx-group'); renderSfxGroups(); renderSfx(); return; }
     if (ev.target === $('detailDialog')) $('detailDialog').close();
+  });
+  $('detailDialog').addEventListener('close', function () {
+    var mc = document.getElementById('detailMotionCanvas');
+    if (mc) visibleCanvases.delete(mc);
   });
   document.addEventListener('keydown', function (ev) {
     var tag = ev.target && ev.target.tagName;
@@ -461,7 +734,10 @@
     if (ev.key === '/' && !inField && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !$('detailDialog').open) {
       ev.preventDefault();
       if (state.tab === 'prompts') switchTab('styles');
-      var target = state.tab === 'assets' ? $('assetSearch') : $('styleSearch');
+      var target = state.tab === 'assets' ? $('assetSearch')
+        : state.tab === 'motions' ? $('motionSearch')
+        : state.tab === 'sfx' ? $('sfxSearch')
+        : $('styleSearch');
       if (target) { target.focus(); target.select(); }
       return;
     }
@@ -475,22 +751,45 @@
   $('dialogClose').onclick = function () { $('detailDialog').close(); };
   $('styleSearch').oninput = function () { state.styleQuery = this.value; renderStyles(); };
   $('assetSearch').oninput = function () { state.assetQuery = this.value; renderAssets(); };
+  if ($('motionSearch')) $('motionSearch').oninput = function () { state.motionQuery = this.value; renderMotions(); };
+  if ($('sfxSearch')) $('sfxSearch').oninput = function () { state.sfxQuery = this.value; renderSfx(); };
   $('styleFavToggle').onclick = function () { state.styleFavOnly = !state.styleFavOnly; renderStyles(); };
   $('assetFavToggle').onclick = function () { state.assetFavOnly = !state.assetFavOnly; renderAssets(); };
+  if ($('motionFavToggle')) $('motionFavToggle').onclick = function () { state.motionFavOnly = !state.motionFavOnly; renderMotions(); };
   $('favOpenBtn').onclick = openFavorites;
-  $('copyBundleBtn').onclick = function () { copyText(buildBundlePrompt(), getFavItems().styles.length + getFavItems().assets.length ? '已复制收藏素材给 AI' : '已复制参考库通用接入指令'); };
+  $('copyBundleBtn').onclick = function () {
+    var f = getFavItems();
+    copyText(buildBundlePrompt(), f.styles.length + f.assets.length + f.motions.length ? '已复制收藏素材给 AI' : '已复制参考库通用接入指令');
+  };
   $('copySystemPromptBtn').onclick = function () { copyText(buildSystemPrompt(), '已复制长期 AI 指令'); };
   $('generatePromptBtn').onclick = generatePrompt;
   $('copyPromptBtn').onclick = function () { if (!state.lastPrompt) generatePrompt(); copyText(state.lastPrompt || $('promptPreview').textContent, '已复制当前提示词'); };
   $('clearPromptBtn').onclick = function () { state.lastPrompt = ''; $('promptPreview').textContent = '在左侧填写内容，然后点击「生成提示词」。'; };
   $('promptMode').onchange = function () { if (state.lastPrompt) generatePrompt(); };
   $('footerYear').textContent = '© ' + new Date().getFullYear() + ' 陆零伍动效工坊';
-  $('navStyleCount').textContent = styles.length; $('navAssetCount').textContent = assets.length;
+  $('navStyleCount').textContent = styles.length;
+  $('navAssetCount').textContent = assets.length;
+  if ($('navMotionCount')) $('navMotionCount').textContent = motions.length;
+  if ($('navSfxCount')) $('navSfxCount').textContent = sfxClips.length;
   if ($('metricStyles')) $('metricStyles').textContent = styles.length;
   if ($('metricAssets')) $('metricAssets').textContent = assets.length;
+  if ($('metricMotions')) $('metricMotions').textContent = motions.length;
+  if ($('metricSfx')) $('metricSfx').textContent = sfxClips.length;
   if ($('metricTsx')) $('metricTsx').textContent = assets.filter(function (a) { return a.format === 'tsx'; }).length;
   renderAll();
-  try { var initTab = new URLSearchParams(location.search).get('tab'); if (initTab && document.getElementById('panel-' + initTab)) { document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === initTab); }); document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === initTab); }); } } catch (e) {}
+  try {
+    var initTab = new URLSearchParams(location.search).get('tab');
+    if (initTab && document.getElementById('panel-' + initTab)) {
+      state.tab = initTab;
+      document.querySelectorAll('[data-panel]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === initTab); });
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(function (b) {
+        var active = b.getAttribute('data-tab') === initTab;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (initTab === 'motions') observeMotionCanvases();
+    }
+  } catch (e) {}
   try { if (new URLSearchParams(location.search).get('debug') === '1') { var dbg=[]; document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect(); if(r.right>window.innerWidth+1 && r.width>0) dbg.push({tag:el.tagName,cls:el.className&&String(el.className).slice(0,40),id:el.id||'',right:Math.round(r.right),w:Math.round(r.width)});}); document.body.setAttribute('data-debug',JSON.stringify({innerWidth:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:dbg.slice(0,30)})); } } catch(e) {}
   try { var demoParams = new URLSearchParams(location.search); if (demoParams.get('demo') === '1') { $('promptMode').value = 'video'; $('promptTopic').value = '给新手讲清楚：AI 剪辑已经进化到什么程度了。'; $('promptImageDesc').value = '暖黑底、琥珀金、宋体编辑部、极细线框、底部方格进度条，整体克制高级。'; $('promptAudience').value = '新手创作者，口语、直接、有节奏'; $('promptDuration').value = '60'; $('promptStyle').value = 'custom-obsidian-amber-editorial'; generatePrompt(); } } catch (e) {}
 })();
