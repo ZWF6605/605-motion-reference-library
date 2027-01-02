@@ -62,7 +62,8 @@ npx serve .
 ├── INDEX.md            # 给 AI 读取的在线总表
 ├── llms.txt            # 给 AI 直连的精简入口与规范
 ├── README.md
-└── NOTICE.md
+├── NOTICE.md
+└── LICENSE             # 仓库开源协议（MIT）
 ```
 
 ## 公开版边界
@@ -83,7 +84,7 @@ npx serve .
 
 ## 版权与授权说明
 
-- 自有风格、原创口播卡片版式、提示词规范与公开 SVG 预览可用于个人及团队的 AI 创作工作流；内部 Remotion TSX 源码不在公开范围内。
+- 本公开仓库的自有网页应用、自有风格参数、原创口播卡片版式、提示词规范与公开 SVG 预览采用 [MIT License](LICENSE) 开源（可用于个人及团队的 AI 创作工作流）；工坊内部私有 Remotion TSX 源码不在本公开仓库范围内。
 - 8 套工坊高级动效模板保留原始来源与许可署名（MotionHarness MIT、video-shotcraft Apache-2.0、xiaxia-motion-library），详见 `data/templates.js`。
 - 实时动效动画与规格源自 [Motion Prompt](https://github.com/showheyohtaki/motion-prompt)，采用 **MIT License © 2026 Shohei Ohtaki**，授权全文见 [vendor/motion-prompt/LICENSE](vendor/motion-prompt/LICENSE)。
 - 37 条纸笔与动作音效全部来自 Freesound，采用 **CC0 1.0 公共领域许可**（可商用免署名），逐条来源见 [assets/sfx/SOURCES.md](assets/sfx/SOURCES.md)。
